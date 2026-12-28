@@ -820,9 +820,10 @@ function renderResults(data) {
     }
 
     // Special dealer warning
-    if (data.specialDealer) {
+    if (data.specialDealers.length > 0) {
+      const article = /^[AE]/.test(data.specialDealers[0]) ? 'an ' : 'a ';
       providerSection.appendChild(
-        makeAlert('This may be ' + data.specialDealer + ' dealer. Check the Dealer Exception list for special instructions.', 'warn')
+        makeAlert('This may be ' + article + data.specialDealers.join(' or ') + ' dealer. Check the Dealer Exception list for special instructions.', 'warn')
       );
     }
 
@@ -1120,21 +1121,49 @@ for (const [pattern, name] of providerlist) {
   patternsByProvider.set(name, [...(patternsByProvider.get(name) || []), pattern]);
 }
 
-const dealerlist = [
-  ['lithia\\.com', 'a Lithia'],
-  ['a sonic automotive', 'a Sonic Automotive'],
-  ['sonicautomotive', 'a Sonic Automotive'],
-  ['group1', 'a Group 1'],
-  ['koons', 'a Koons'],
-  ['kunes', 'a Kunes'],
-  ['berkshirehathaway', 'a Bershire Hathaway'],
-  ['earnhardt', 'an Earnhardt'],
-  ['penske', 'a Penske'],
-  ['victoryautomotive', 'a Victory Automotive'],
-  ['Jim Ellis', 'a Jim Ellis'],
-  ['nucar', 'a Nucar'],
-  ['schomp\\.com', 'a Schomp']
+// Dealer groups with special instructions. Any one of these is enough:
+//   address — in the site's own address, or in the address of a site it links to
+//   title   — in the page title
+//   page    — in the page source with scripts removed; only for a full company name or a group's own folder,
+//             because a short name also turns up in reviews, staff bios and street names
+//   dealerCom — the instructions apply to Dealer.com sites only, so other providers show no alert
+const dealerGroups = [
+  { name: 'Berkshire Hathaway', address: /berkshirehathawayauto/, title: /\bBerkshire Hathaway\b/i },
+  { name: 'Earnhardt',          address: /(?<!dale)earnhardt|(^|\.)nobull(jobs)?\.com$/, title: /(?<!\bDale )\bEarnhardt\b/i },  // Dale Earnhardt Jr. stores are not this group
+  { name: 'Group 1',            address: /(^|\.)group1/, title: /\bGroup 1\b/i },
+  { name: 'Hanlees',            address: /hanlees/, title: /\bHanlees\b/i },
+  { name: 'Jim Ellis',          address: /jimellis/, title: /\bJim Ellis\b/i },
+  { name: 'Koons',              address: /koons/, title: /\bKoons\b/i },
+  { name: 'Kunes',              address: /kunes/, title: /\bKunes\b/i },
+  { name: 'Lithia',             address: /lithia(?!springs)|(^|\.)driveway\.com$/, title: /\bLithia\b(?! Springs)/i },  // Lithia Springs is a town
+  { name: 'Nucar (DCD)',        address: /(^|\.)nucar|dcdauto/, title: /\bNucar\b|\bDCD Auto/i },
+  { name: 'Schomp',             address: /schomp/, title: /\bSchomp\b/i },
+  { name: 'Sonic Automotive',   address: /sonicautomotive/, page: /\ba Sonic Automotive\b/i },
+  { name: 'Victory Automotive', address: /victoryautomotive/, page: /\/victoryautomotive\// },
+  { name: 'AutoNation',         dealerCom: true, address: /autonation(?!wide)/, title: /\bAutoNation\b/i },
+  { name: 'Fox Motors',         dealerCom: true, address: /foxmotors/, title: /\bFox Motors\b/i, page: /\bFox Motors Group\b/i },
+  { name: 'Fred Beans',         dealerCom: true, address: /fredbeans/, title: /\bFred Beans\b/i },
+  { name: 'Hertz Car Sales',    dealerCom: true, address: /hertzcarsales/, title: /\bHertz Car Sales\b/i },
+  { name: 'Holman',             dealerCom: true, address: /holman/, title: /\bHolman\b/i },
+  { name: 'Jeff Wyler',         dealerCom: true, address: /jeffwyler|(^|\.)wyler\.com$/, title: /\bJeff Wyler\b/i },
+  { name: 'Ken Ganley',         dealerCom: true, address: /ganley/, title: /\bGanley\b/i, page: /\bKen Ganley Auto(motive)? Group\b/i },
+  { name: 'MileOne',            dealerCom: true, address: /(?<!s)mileone/, title: /\bMileOne\b/i },
+  { name: 'Penske',             dealerCom: true, address: /(^|\.)penske(?!truck)|(^|\.)pagjobs\.com$/, title: /\bPenske\b(?! Truck)/i }  // many dealers rent Penske trucks
 ];
+
+// Returns the names of every group the site appears to belong to
+function findDealerGroups(provider, source) {
+  const addresses = new Set([location.hostname]);
+  for (const link of document.querySelectorAll('a[href]')) {
+    if (link.hostname) addresses.add(link.hostname.toLowerCase());
+  }
+  return dealerGroups
+    .filter(({ dealerCom }) => !dealerCom || provider === 'DEALER.COM')
+    .filter(({ address, title, page }) => [...addresses].some(host => address.test(host))
+      || (title && title.test(document.title))
+      || (page && page.test(source)))
+    .map(({ name }) => name);
+}
 
 const oemidlist = [
   ['Honda', 'Honda', 0],
@@ -1239,7 +1268,7 @@ async function runScan() {
     possibleProviders: [],
     proof: '',        // a file that proves the provider, or '' when the answer is a guess
     conflict: false,  // more than one provider's own files are on the page
-    specialDealer: '',
+    specialDealers: [],
     webPlatform: '',
     oemEnabled: false,
     oemDetected: false,
@@ -1287,11 +1316,7 @@ async function runScan() {
   results.conflict = proven.length > 1;
 
   // Special dealer check
-  for (const [pattern, name] of dealerlist) {
-    if (docBodyNoScripts.match(new RegExp(pattern, 'gi'))) {
-      results.specialDealer = name;
-    }
-  }
+  results.specialDealers = findDealerGroups(results.provider, docBodyNoScripts);
 
   // Platform fallback
   if (!results.provider) {
