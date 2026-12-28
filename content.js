@@ -244,14 +244,6 @@ const styles = `
     color: #f5a623;
   }
 
-  #pf-panel .pf-proof {
-    font-size: 11px;
-    line-height: 1.4;
-    color: rgba(255,255,255,0.7);
-    overflow-wrap: anywhere;
-    margin-top: 4px;
-  }
-
   /* Copy button */
   #pf-panel .pf-copy-btn {
     background: rgba(0, 122, 204, 0.15);
@@ -837,18 +829,13 @@ function renderResults(data) {
 
   if (data.provider) {
     const row = makeRow(
-      data.proof ? '✓ Confirmed Provider' : 'Best Guess — Not Sure', data.provider, data.provider, !data.proof
+      data.proven ? '✓ Confirmed Provider' : 'Best Guess — Not Sure', data.provider, data.provider, !data.proven
     );
-    row.querySelector('.pf-row-label').classList.add(data.proof ? 'confirmed' : 'unsure');
+    row.querySelector('.pf-row-label').classList.add(data.proven ? 'confirmed' : 'unsure');
     providerSection.appendChild(row);
-    if (data.proof) {
-      const proof = document.createElement('div');
-      proof.className = 'pf-proof';
-      proof.textContent = 'Site loads ' + data.proof;
-      row.querySelector('.pf-row-content').appendChild(proof);
-    } else if (data.conflict) {
+    if (data.conflict) {
       providerSection.appendChild(makeAlert('More than one provider\'s files are on this page. Check before using.', 'warn'));
-    } else {
+    } else if (!data.proven) {
       providerSection.appendChild(makeAlert('Based only on how often the name appears on the page. Check before using.', 'warn'));
     }
 
@@ -1017,7 +1004,7 @@ const providerProofs = [
   { name: 'OVERFUEL',              in: 'img',  host: /^static\.overfuel\.com$/ }
 ];
 
-// Lists the providers whose own files are on the page, most files first: [{ name, count, example }]
+// Lists the providers whose own files are on the page, most files first: [{ name, count }]
 function findProof() {
   const site = location.hostname.replace(/^www\./, '');
   const files = { css: [], js: [], img: [] };
@@ -1041,8 +1028,7 @@ function findProof() {
       ? proof.host.test(hostname)
       : (hostname === site || hostname.endsWith('.' + site)) && proof.path.test(pathname));
     if (found.length > 0) {
-      const file = found[0].hostname + found[0].pathname;
-      proven.push({ name: proof.name, count: found.length, example: file.length > 80 ? file.slice(0, 80) + '…' : file });
+      proven.push({ name: proof.name, count: found.length });
     }
   }
   return proven.sort((a, b) => b.count - a.count);
@@ -1324,7 +1310,7 @@ async function runScan() {
   const results = {
     provider: '',
     possibleProviders: [],
-    proof: '',        // a file that proves the provider, or '' when the answer is a guess
+    proven: false,    // one provider's own files are on the page; otherwise the answer is a guess
     conflict: false,  // more than one provider's own files are on the page
     specialDealers: [],
     webPlatform: '',
@@ -1370,7 +1356,7 @@ async function runScan() {
     results.provider = proven[0].name;
     results.possibleProviders = proven.length > 1 ? proven : [];
   }
-  results.proof = proven.length === 1 ? proven[0].example : '';
+  results.proven = proven.length === 1;
   results.conflict = proven.length > 1;
 
   // Special dealer check
