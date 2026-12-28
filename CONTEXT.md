@@ -50,7 +50,9 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Settings in panel** — The standalone options page (`options.html`, `options.js`) has been removed. Settings (copy to clipboard, special dealer alerts, OEM ID detection) now live inside the panel's gear settings view. Storage is still `chrome.storage.sync` so settings persist across updates, restarts, and cache clears.
 
-**Panel first, then scan** — `background.js` injects with `injectImmediately`, because Chrome otherwise holds the script until the page has loaded and the click looks ignored. `content.js` shows the panel with "Waiting for page to load...", then scans at the same moment Chrome used to start it: shortly after the HTML has been read, or once everything has loaded, whichever is first. A second click while waiting takes over from the first.
+**Panel first, then scan** — `background.js` injects with `injectImmediately`, because Chrome otherwise holds the script until the page has loaded and the click looks ignored. `content.js` shows the panel with "Waiting for page to load...", then scans once the page has fully loaded, or 5 seconds after its HTML was read if something slow is holding the load up (`LOAD_LIMIT`). A second click while waiting takes over from the first. The script starts with `void`: Chrome holds back the page's load event until an early-injected script's promise resolves, and this script waits for that event, so returning the promise would lock both up.
+
+**Automatic rescan** — KBB's scripts add their products after the load event (the super-component loader only starts then). For 10 seconds after the page has loaded (`WATCH_TIME`), the KBB elements and their IDs are checked twice a second, and a change triggers a rescan. A scan that ran before the page finished is repeated when it does. Automatic rescans copy only values that were not copied yet; the Rescan button copies everything again.
 
 **Page source is captured per scan** — inside `runScan`, so Rescan sees the current page. Rescan empties the panel's results first: the panel is part of the page, and old results would be counted as page text.
 
