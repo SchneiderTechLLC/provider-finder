@@ -1260,11 +1260,13 @@ const OEMArray = [
     ['DEALER INSPIRE', '"oem_code":"', '"'],
     ['FUSION ZONE AUTOMOTIVE', 'acura_dealer_code": "', '"'],
     ['DEALER ON', '\'Acura\', \'', '\''],
+    ['DEALER E PROCESS', 'oem_code: "', '"'],
     ['SINCRO', '"dealerCode":"', '"']
   ],
   // Audi 2
   [
-    ['DEALER.COM', '"aoa":"', '"']
+    ['DEALER.COM', '"aoa":"', '"'],
+    ['DEALER E PROCESS', 'oem_code: "', '"']  // some sites leave it blank (audinaples), which shows as not detected
   ],
   // Stellantis CDJR 3
   [
