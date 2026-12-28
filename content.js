@@ -562,7 +562,7 @@ const styles = `
 // Inject styles
 const styleEl = document.createElement('style');
 styleEl.textContent = styles;
-document.head.appendChild(styleEl);
+(document.head || document.documentElement).appendChild(styleEl);
 
 // Build panel DOM
 const panel = document.createElement('div');
@@ -612,20 +612,20 @@ panel.innerHTML = `
   </div>
   <div id="pf-scanning">
     <div id="pf-spinner"></div>
-    <span>Scanning page...</span>
+    <span id="pf-scanning-text">Scanning page...</span>
   </div>
   <div id="pf-results" style="display:none"></div>
   <div id="pf-footer" style="display:none">
     <button id="pf-rescan-btn">↺ Rescan</button>
   </div>
 `;
-document.body.appendChild(panel);
+(document.body || document.documentElement).appendChild(panel);
 
 // Build collapsed tab handle
 const tab = document.createElement('div');
 tab.id = TAB_ID;
 tab.innerHTML = `<div id="pf-tab-label">PF</div>`;
-document.body.appendChild(tab);
+(document.body || document.documentElement).appendChild(tab);
 
 // ─── PANEL BEHAVIOR ─────────────────────────────────────────────────────────
 
@@ -1310,6 +1310,32 @@ if (icoSuperElements.length > 0) {
 }
 
 // ─── RUN ─────────────────────────────────────────────────────────────────────
+
+// Ready at the same moment Chrome used to start this script by itself:
+// shortly after the page's HTML has been read, or once everything has loaded, whichever is first
+function pageReady() {
+  return new Promise(resolve => {
+    if (document.readyState === 'complete') return resolve();
+    window.addEventListener('load', () => resolve(), { once: true });
+    const soon = () => setTimeout(resolve, 200);
+    if (document.readyState === 'interactive') soon();
+    else document.addEventListener('DOMContentLoaded', soon, { once: true });
+  });
+}
+
+if (document.readyState !== 'complete') {
+  const scanningText = document.getElementById('pf-scanning-text');
+  scanningText.textContent = 'Waiting for page to load...';
+  await pageReady();
+
+  // Clicked again while waiting: the newer run has its own panel and does the scan
+  const current = document.getElementById(PANEL_ID);
+  if (current && current !== panel) return;
+  // The page replaced its content while loading and took the panel with it
+  if (!current) document.body.append(panel, tab);
+
+  scanningText.textContent = 'Scanning page...';
+}
 
 const scanResults = await runScan();
 renderResults(scanResults);

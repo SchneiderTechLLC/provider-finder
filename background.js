@@ -18,11 +18,15 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+// injectImmediately: Chrome otherwise holds the script back until the page has loaded, and the click looks ignored.
+// content.js shows the panel right away and waits for the page itself.
+
 // Icon click — run full unified scan
 chrome.action.onClicked.addListener((tab) => {
   chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    files: ['content.js']
+    files: ['content.js'],
+    injectImmediately: true
   });
 });
 
@@ -31,7 +35,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'pf-scan') {
     chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      files: ['content.js']
+      files: ['content.js'],
+      injectImmediately: true
     });
   }
 });
