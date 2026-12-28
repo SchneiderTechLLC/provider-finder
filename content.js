@@ -1,4 +1,6 @@
-(async () => {
+// void: Chrome would otherwise wait for this function to finish before letting the page's load event fire,
+// and this function waits for that event
+void (async () => {
 
 // ─── PANEL UI ───────────────────────────────────────────────────────────────
 
@@ -761,6 +763,10 @@ function renderResults(data) {
   const footerEl = document.getElementById('pf-footer');
   resultsEl.innerHTML = '';
 
+  if (document.readyState !== 'complete') {
+    resultsEl.appendChild(makeAlert('This page is still loading. Results will update when it finishes.', 'info'));
+  }
+
   if (data.copyFailed) {
     resultsEl.appendChild(makeAlert('Chrome blocked the automatic copy on this page.', 'info'));
   }
@@ -854,7 +860,8 @@ function renderResults(data) {
     noKbb.className = 'pf-row';
     const val = document.createElement('div');
     val.className = 'pf-row-value muted';
-    val.textContent = 'No KBB products found';
+    val.id = 'pf-no-kbb';
+    val.textContent = watchingKbb ? 'None found yet. Still checking...' : 'No KBB products found';
     noKbb.appendChild(val);
     kbbSection.appendChild(noKbb);
   } else {
@@ -875,18 +882,29 @@ function renderResults(data) {
   footerEl.style.display = 'block';
 }
 
+// True while KBB products may still be added to the page (see RUN)
+let watchingKbb = false;
+
 // ─── RESCAN ──────────────────────────────────────────────────────────────────
+
+// Values already sent to the clipboard, so an automatic rescan copies only what is new
+const copiedValues = new Set();
+
+// Scan the page and show the results. Used by the first scan, the Rescan button and the automatic rescan.
+async function scanAndRender() {
+  // Emptied, not just hidden: the panel is part of the page, so old results would be scanned as page text
+  document.getElementById('pf-results').innerHTML = '';
+  renderResults(await runScan());
+}
 
 document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => {
   e.stopPropagation();
   document.getElementById('pf-scanning').style.display = 'flex';
-  // Emptied, not just hidden: the panel is part of the page, so old results would be scanned as page text
-  document.getElementById('pf-results').innerHTML = '';
   document.getElementById('pf-results').style.display = 'none';
   document.getElementById('pf-footer').style.display = 'none';
   expandPanel();
-  const results = await runScan();
-  renderResults(results);
+  copiedValues.clear();
+  await scanAndRender();
 });
 
 // ─── DETECTION ───────────────────────────────────────────────────────────────
@@ -1292,13 +1310,11 @@ if (icoSuperElements.length > 0) {
   if (copycheck) {
     // Chrome refuses to copy on http pages, or when the page isn't focused. The results still have to show.
     try {
-      if (results.oemNumber) await navigator.clipboard.writeText(results.oemNumber);
-      if (results.provider) await navigator.clipboard.writeText(results.provider);
-      const seen = new Set();
-      for (const product of results.kbbProducts) {
-        if (product.key && !seen.has(product.key)) {
-          await navigator.clipboard.writeText(product.key);
-          seen.add(product.key);
+      const values = [results.oemNumber, results.provider, ...results.kbbProducts.map(p => p.key)];
+      for (const value of values) {
+        if (value && !copiedValues.has(value)) {
+          await navigator.clipboard.writeText(value);
+          copiedValues.add(value);
         }
       }
     } catch {
@@ -1311,16 +1327,30 @@ if (icoSuperElements.length > 0) {
 
 // ─── RUN ─────────────────────────────────────────────────────────────────────
 
-// Ready at the same moment Chrome used to start this script by itself:
-// shortly after the page's HTML has been read, or once everything has loaded, whichever is first
+const LOAD_LIMIT = 5000;   // how long a slow ad or tracker can hold up the scan once the page's HTML is in
+const WATCH_TIME = 10000;  // how long after the page has loaded KBB products may still appear
+
+// Resolves when the page has fully loaded, or LOAD_LIMIT after its HTML was read
 function pageReady() {
   return new Promise(resolve => {
     if (document.readyState === 'complete') return resolve();
     window.addEventListener('load', () => resolve(), { once: true });
-    const soon = () => setTimeout(resolve, 200);
-    if (document.readyState === 'interactive') soon();
-    else document.addEventListener('DOMContentLoaded', soon, { once: true });
+    const startLimit = () => setTimeout(resolve, LOAD_LIMIT);
+    if (document.readyState === 'interactive') startLimit();
+    else document.addEventListener('DOMContentLoaded', startLimit, { once: true });
   });
+}
+
+// The panel this run opened is still the one on the page (false once the icon has been clicked again)
+const isCurrentRun = () => document.getElementById(PANEL_ID) === panel;
+
+// The KBB elements on the page and their IDs, as text, to tell when one is added or gets its ID
+function kbbSnapshot() {
+  const found = document.querySelectorAll(
+    'iframe[src*="kbb.com"], interactive-banner-hydrator, ico-funnel-component-hydrator, #kbb-leaddriver-search'
+  );
+  const attributes = ['src', 'dealer-id', 'cobranding-group-id', 'group-id', 'data-key'];
+  return [...found].map(el => el.tagName + attributes.map(name => el.getAttribute(name)).join('|')).join('\n');
 }
 
 if (document.readyState !== 'complete') {
@@ -1328,16 +1358,38 @@ if (document.readyState !== 'complete') {
   scanningText.textContent = 'Waiting for page to load...';
   await pageReady();
 
-  // Clicked again while waiting: the newer run has its own panel and does the scan
-  const current = document.getElementById(PANEL_ID);
-  if (current && current !== panel) return;
   // The page replaced its content while loading and took the panel with it
-  if (!current) document.body.append(panel, tab);
+  if (!document.getElementById(PANEL_ID)) document.body.append(panel, tab);
+  // Clicked again while waiting: the newer run has its own panel and does the scan
+  if (!isCurrentRun()) return;
 
   scanningText.textContent = 'Scanning page...';
 }
 
-const scanResults = await runScan();
-renderResults(scanResults);
+// KBB's scripts add their products after the page has loaded (the super-component only starts then),
+// so keep checking for a while and rescan when something changes
+const loadedAt = () => performance.getEntriesByType('navigation')[0]?.loadEventStart || performance.now();
+const stillWatching = () => document.readyState !== 'complete' || performance.now() - loadedAt() < WATCH_TIME;
+
+watchingKbb = stillWatching();
+let scannedWhileLoading = document.readyState !== 'complete';
+let lastSnapshot = kbbSnapshot();
+await scanAndRender();
+
+while (watchingKbb) {
+  await new Promise(resolve => setTimeout(resolve, 500));
+  if (!isCurrentRun()) return;
+
+  const finishedLoading = scannedWhileLoading && document.readyState === 'complete';
+  const snapshot = kbbSnapshot();
+  watchingKbb = stillWatching();
+  if (finishedLoading || snapshot !== lastSnapshot) {
+    scannedWhileLoading = document.readyState !== 'complete';
+    lastSnapshot = snapshot;
+    await scanAndRender();
+  }
+}
+const noKbb = document.getElementById('pf-no-kbb');
+if (noKbb) noKbb.textContent = 'No KBB products found';
 
 })();
