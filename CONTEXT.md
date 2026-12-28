@@ -18,7 +18,7 @@ Internal tool, not publicly distributed. Team size is approximately 6 users.
 ---
 
 ## Current Version
-**v0.0.2.04** in the repo (`SchneiderTechLLC/provider-finder`, `main`)
+**v0.0.2.01** — last version built for upload. Repo: `SchneiderTechLLC/provider-finder`, `main`
 
 ---
 
@@ -133,7 +133,7 @@ Web component installs:
 ---
 
 ## Special Notes
-- The changelog is intentionally one version ahead of the Chrome Web Store release. The dev machine runs the latest version locally; the changelog is updated to match when a version is pushed publicly.
+- The version in `manifest.json` changes only when Eric is ready to upload to the Chrome Web Store. Until then, changes are listed in the changelog under "Next release"; at upload, that heading and the manifest both get the next version number.
 - `dealercheck` setting gates special dealer alerts in the panel. When disabled the special dealer section is suppressed entirely.
 - The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept.
 
