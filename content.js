@@ -911,18 +911,39 @@ function renderResults(data) {
     val.textContent = 'OEM ID check disabled in options';
     offRow.appendChild(val);
     oemSection.appendChild(offRow);
-  } else if (!data.oemDetected) {
+  } else if (data.oems.length === 0) {
     const offRow = document.createElement('div');
     offRow.className = 'pf-row';
     const val = document.createElement('div');
     val.className = 'pf-row-value muted';
-    val.textContent = 'No supported OEM detected on this page';
+    val.textContent = 'No car brand found in the address or page title';
     offRow.appendChild(val);
     oemSection.appendChild(offRow);
-  } else if (data.oemError) {
-    oemSection.appendChild(makeAlert(data.oemError, 'error'));
-  } else if (data.oemNumber) {
-    oemSection.appendChild(makeRow(data.oem + ' OEM ID', data.oemNumber, data.oemNumber));
+  }
+
+  // IDs first, then the brands without one
+  const byFound = (a, b) => (b.status === 'found') - (a.status === 'found');
+  for (const { status, id, brands } of [...data.oems].sort(byFound)) {
+    const names = brands.join(', ');
+    const provider = data.provider || 'this provider';
+    if (status === 'found') {
+      oemSection.appendChild(makeRow(names + ' OEM ID', id, id));
+    } else if (status === 'noRules') {
+      const row = document.createElement('div');
+      row.className = 'pf-row';
+      const val = document.createElement('div');
+      val.className = 'pf-row-value muted';
+      val.textContent = names + ': no OEM ID lookup yet';
+      row.appendChild(val);
+      oemSection.appendChild(row);
+    } else {
+      const message = {
+        noProvider: names + ' OEM ID detection not set up for ' + provider + '. Please contact the Extension Administrator.',
+        missing: names + ' OEM ID not detected on the page.',
+        blank: 'ALERT (8675-309): ' + names + ' OEM ID not detected. ' + provider + ' may not use OEM IDs, or this may be a group site or used car dealership.'
+      }[status];
+      oemSection.appendChild(makeAlert(message, 'error'));
+    }
   }
 
   resultsEl.appendChild(oemSection);
@@ -1207,20 +1228,88 @@ function findDealerGroups(provider, source) {
     .map(({ name }) => name);
 }
 
-const oemidlist = [
-  ['Honda', 'Honda', 0],
-  ['Acura', 'Acura', 1],
-  ['Audi', 'Audi', 2],
-  ['Stellantis', 'Stellantis', 3],
-  ['Chrysler', 'Stellantis', 3],
-  ['Jeep', 'Stellantis', 3],
-  ['Dodge', 'Stellantis', 3],
-  ['CDJR', 'Stellantis', 3],
-  ['Alfa Romeo', 'Stellantis', 4],
-  ['Genesis', 'Genesis', 5],
-  ['Toyota', 'Toyota', 6],
-  ['Lexus', 'Lexus', 7]
+// Every brand in Codetron's OEM list (OEM_OPTIONS in its constants.js)
+//   words   — how the brand is written. Matched as whole words in the page title, and without spaces or hyphens in the domain
+//   ids     — its row in OEMArray. Brands without one have no OEM ID lookup yet
+//   confirm — the name is also part of ordinary words or town names (Bedford, Lincoln), so the domain counts only
+//             when the title names the brand too
+const oemBrands = [
+  { name: 'Honda',         words: ['Honda'], ids: 0 },
+  { name: 'Acura',         words: ['Acura'], ids: 1 },
+  { name: 'Audi',          words: ['Audi'], ids: 2 },
+  { name: 'Stellantis',    words: ['Stellantis', 'Chrysler', 'Jeep', 'Dodge', 'CDJR', 'CJDR'], ids: 3 },
+  { name: 'Stellantis',    words: ['Ram'], ids: 3, confirm: true },
+  { name: 'Alfa Romeo',    words: ['Alfa Romeo'], ids: 4 },
+  { name: 'Genesis',       words: ['Genesis'], ids: 5 },
+  { name: 'Toyota',        words: ['Toyota'], ids: 6 },
+  { name: 'Lexus',         words: ['Lexus'], ids: 7 },
+  { name: 'Aston Martin',  words: ['Aston Martin'] },
+  { name: 'Bentley',       words: ['Bentley'] },
+  { name: 'BMW',           words: ['BMW'] },
+  { name: 'Buick',         words: ['Buick'] },
+  { name: 'Cadillac',      words: ['Cadillac'] },
+  { name: 'Chevrolet',     words: ['Chevrolet', 'Chevy'] },
+  { name: 'Ferrari',       words: ['Ferrari'] },
+  { name: 'Fiat',          words: ['Fiat'], confirm: true },
+  { name: 'Ford',          words: ['Ford'], confirm: true },
+  { name: 'GMC',           words: ['GMC'] },
+  { name: 'Hyundai',       words: ['Hyundai'] },
+  { name: 'INEOS',         words: ['INEOS'] },
+  { name: 'INFINITI',      words: ['INFINITI'] },
+  { name: 'Jaguar',        words: ['Jaguar'] },
+  { name: 'Kia',           words: ['Kia'], confirm: true },
+  { name: 'Lamborghini',   words: ['Lamborghini'] },
+  { name: 'Land Rover',    words: ['Land Rover'] },
+  { name: 'Lincoln',       words: ['Lincoln'], confirm: true },
+  { name: 'Lotus',         words: ['Lotus'], confirm: true },
+  { name: 'Lucid',         words: ['Lucid'], confirm: true },
+  { name: 'Maserati',      words: ['Maserati'] },
+  { name: 'Mazda',         words: ['Mazda'] },
+  { name: 'McLaren',       words: ['McLaren'] },
+  { name: 'Mercedes-Benz', words: ['Mercedes-Benz', 'Mercedes'] },
+  { name: 'MINI',          words: ['MINI'], confirm: true },
+  { name: 'Mitsubishi',    words: ['Mitsubishi'] },
+  { name: 'Nissan',        words: ['Nissan'] },
+  { name: 'Polestar',      words: ['Polestar'] },
+  { name: 'Porsche',       words: ['Porsche'] },
+  { name: 'Rivian',        words: ['Rivian'] },
+  { name: 'Rolls-Royce',   words: ['Rolls-Royce', 'Rolls Royce'] },
+  { name: 'Subaru',        words: ['Subaru'] },
+  { name: 'Tesla',         words: ['Tesla'], confirm: true },
+  { name: 'VinFast',       words: ['VinFast'] },
+  { name: 'Volkswagen',    words: ['Volkswagen', 'VW'] },
+  { name: 'Volvo',         words: ['Volvo'] }
 ];
+
+// Returns the brands the store sells. The domain decides when it names any, because a page title can name
+// a brand the store only has used cars of. Otherwise the title does.
+function findOemBrands() {
+  const domain = location.hostname.replace(/-/g, '');
+  const inTitle = ({ words }) => words.some(word =>
+    new RegExp('\\b' + word + '\\b(?!, [A-Z]{2}\\b|[ -]?vans?\\b)', 'i').test(document.title));  // not "Lincoln, NE" or "mini van"
+  const inDomain = brand => brand.words.some(word => domain.includes(word.toLowerCase().replace(/[ -]/g, '')))
+    && (!brand.confirm || inTitle(brand));
+  const byDomain = oemBrands.filter(inDomain);
+  const found = byDomain.length > 0 ? byDomain : oemBrands.filter(inTitle);
+  return found.filter((brand, i) => found.findIndex(({ name }) => name === brand.name) === i);
+}
+
+// Looks up one brand's OEM ID for the provider: { status, id }
+//   found · blank (the field is there but empty) · missing (no field) · noProvider (no rule for this provider) · noRules
+function readOemId(brand, provider, source) {
+  if (brand.ids === undefined) return { status: 'noRules' };
+  const rule = OEMArray[brand.ids].find(([name]) => name === provider);
+  if (!rule) return { status: 'noProvider' };
+  const [, prefix, suffix] = rule;
+  if (prefix === 'NA') return { status: 'blank' };
+  if (prefix === 'DOMSearch') {
+    const meta = document.querySelector(`meta[name="${suffix}"]`);
+    return meta && meta.content ? { status: 'found', id: meta.content } : { status: 'blank' };
+  }
+  const match = source.match(new RegExp(prefix + '(.*?)' + suffix));
+  if (!match) return { status: 'missing' };
+  return match[1] ? { status: 'found', id: match[1] } : { status: 'blank' };
+}
 
 const plat = [
   ['wordpress', 'WORDPRESS'],
@@ -1315,10 +1404,7 @@ async function runScan() {
     specialDealers: [],
     webPlatform: '',
     oemEnabled: false,
-    oemDetected: false,
-    oem: '',
-    oemNumber: '',
-    oemError: null,
+    oems: [],         // [{ status, id, brands }], see readOemId
     kbbProducts: [],
     copyFailed: false
   };
@@ -1372,48 +1458,20 @@ async function runScan() {
   }
 
   // OEM detection
-  const titleMatch = docbody.match(/<title[^>]*>([^<]+)<\/title>/);
-  const url = document.URL;
-
-  for (const [keyword, oemName, oemIndex] of oemidlist) {
-    const inTitle = titleMatch ? titleMatch[1].includes(keyword) : false;
-    const inUrl = url.includes(keyword.toLocaleLowerCase());
-    if (inTitle || inUrl) {
-      results.oemDetected = true;
-      results.oem = oemName;
-
-      const { oemidcheck } = await new Promise(resolve =>
-        chrome.storage.sync.get('oemidcheck', resolve)
-      );
-      results.oemEnabled = !!oemidcheck;
-
-      if (oemidcheck) {
-        const oemEntries = OEMArray[oemIndex];
-        const providerEntry = oemEntries.find(([p]) => p === results.provider);
-
-        if (!providerEntry) {
-          results.oemError = oemName + ' OEM ID detection not set up for ' + results.provider + '. Please contact the Extension Administrator.';
-        } else {
-          const [, prefix, suffix] = providerEntry;
-          if (prefix === 'DOMSearch') {
-            const meta = document.querySelector(`meta[name="${suffix}"]`);
-            if (meta) results.oemNumber = meta.content;
-          } else if (prefix !== 'NA') {
-            const re = new RegExp(prefix + '(.*?)' + suffix);
-            const z = docbody.match(re);
-            if (z) {
-              results.oemNumber = z[1];
-            } else {
-              results.oemError = oemName + ' OEM ID not detected on the page.';
-            }
-          }
-          if (!results.oemNumber && !results.oemError) {
-            results.oemError = 'ALERT (8675-309): ' + oemName + ' OEM ID not detected. ' + results.provider + ' may not use OEM IDs, or this may be a group site or used car dealership.';
-          }
-        }
-      }
-      break;
+  const { oemidcheck } = await new Promise(resolve =>
+    chrome.storage.sync.get('oemidcheck', resolve)
+  );
+  results.oemEnabled = !!oemidcheck;
+  if (oemidcheck) {
+    // Brands with the same outcome share one row. A store has one code on some providers, whichever brands it sells.
+    const groups = new Map();
+    for (const brand of findOemBrands()) {
+      const { status, id = '' } = readOemId(brand, results.provider, docbody);
+      const key = status + id;
+      if (!groups.has(key)) groups.set(key, { status, id, brands: [] });
+      groups.get(key).brands.push(brand.name);
     }
+    results.oems = [...groups.values()];
   }
 
   // KBB product detection — iframes
@@ -1491,7 +1549,7 @@ if (icoSuperElements.length > 0) {
   if (copycheck) {
     // Chrome refuses to copy on http pages, or when the page isn't focused. The results still have to show.
     try {
-      const values = [results.oemNumber, results.provider, ...results.kbbProducts.map(p => p.key)];
+      const values = [...results.oems.map(oem => oem.id), results.provider, ...results.kbbProducts.map(p => p.key)];
       for (const value of values) {
         if (value && !copiedValues.has(value)) {
           await navigator.clipboard.writeText(value);
