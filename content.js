@@ -1095,6 +1095,14 @@ const paPatterns = [
   'syndication.kbb.com/usedcar'
 ];
 
+// Reads one value from an iframe address. Returns '' when it isn't there.
+function readParam(src, name) {
+  const match = src.toLowerCase().match(new RegExp('[?&]' + name + '=([^&#]*)'));
+  return match ? match[1] : '';
+}
+
+const NO_KEY_WARNING = 'KBB product found, but its key could not be read from the iframe address.';
+
 async function runScan() {
   const results = {
     provider: '',
@@ -1207,24 +1215,23 @@ async function runScan() {
     if (src.match('//www.kbb.com/instant-cash-offer')) {
       if (isVisible) {
         const svocMatch = src.toUpperCase().match('W/(.*)/43A');
-        const key = svocMatch
-          ? svocMatch[1]
-          : src.toLowerCase().match('groupid=(.*?)(&)')[1];
+        const key = svocMatch ? svocMatch[1] : readParam(src, 'groupid');
         const type = svocMatch ? 'ICO (iframe) — SVOC' : 'ICO (iframe) — Group ID';
-        const warning = el.getAttribute('loading') ? 'Lazy loading detected on this iframe.' : null;
+        const warning = !key ? NO_KEY_WARNING
+          : el.getAttribute('loading') ? 'Lazy loading detected on this iframe.' : null;
         results.kbbProducts.push({ type, key, warning });
         break;
       }
     } else if (src.match('//ldti.syndication.kbb.com')) {
       if (isVisible) {
-        const key = src.toLowerCase().match('kbb\\.com/\\?profileid=(.*)')[1];
-        results.kbbProducts.push({ type: 'Lead Driver (iframe)', key, warning: null });
+        const key = readParam(src, 'profileid');
+        results.kbbProducts.push({ type: 'Lead Driver (iframe)', key, warning: key ? null : NO_KEY_WARNING });
         break;
       }
     } else if (paPatterns.some(p => src.match(p))) {
       if (isVisible) {
-        const key = src.toLowerCase().match('\\?apikey=([^&]*)')[1];
-        results.kbbProducts.push({ type: 'Price Advisor (iframe)', key, warning: null });
+        const key = readParam(src, 'apikey');
+        results.kbbProducts.push({ type: 'Price Advisor (iframe)', key, warning: key ? null : NO_KEY_WARNING });
         break;
       }
     }
