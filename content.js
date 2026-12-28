@@ -315,6 +315,28 @@ const styles = `
     color: #7ec8f7;
   }
 
+  /* Special dealer alert: its switch-off button, and the note that takes its place */
+  #pf-panel .pf-alert-off {
+    display: block;
+    margin-top: 5px;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 11px;
+    font-weight: 400;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  #pf-panel .pf-alert-off:hover {
+    color: #ffffff;
+  }
+
+  #pf-panel.pf-dealer-off .pf-dealer-alert,
+  #pf-panel:not(.pf-dealer-off) .pf-dealer-note {
+    display: none;
+  }
+
   /* Possible providers list */
   #pf-panel .pf-providers-list {
     padding: 6px 12px 10px;
@@ -697,21 +719,32 @@ document.getElementById('pf-settings-back').addEventListener('click', (e) => {
   settingsView.classList.remove('visible');
 });
 
+// Special dealer alerts are hidden by a class on the panel, so switching them takes effect without a rescan
+function showDealerAlerts(on) {
+  document.getElementById('pf-toggle-dealer').checked = on;
+  panel.classList.toggle('pf-dealer-off', !on);
+}
+
+function saveDealerAlerts(on) {
+  showDealerAlerts(on);
+  chrome.storage.sync.set({ dealeralerts: on });
+}
+
 // Load settings state into toggles and wire up change listeners
-chrome.storage.sync.get(['copycheck', 'dealercheck', 'oemidcheck'], ({ copycheck, dealercheck, oemidcheck }) => {
+chrome.storage.sync.get(['copycheck', 'dealeralerts', 'oemidcheck'], ({ copycheck, dealeralerts, oemidcheck }) => {
   const toggleCopy   = document.getElementById('pf-toggle-copy');
   const toggleDealer = document.getElementById('pf-toggle-dealer');
   const toggleOem    = document.getElementById('pf-toggle-oem');
 
   toggleCopy.checked   = !!copycheck;
-  toggleDealer.checked = !!dealercheck;
+  showDealerAlerts(dealeralerts !== false);
   toggleOem.checked    = !!oemidcheck;
 
   toggleCopy.addEventListener('change', () => {
     chrome.storage.sync.set({ copycheck: toggleCopy.checked });
   });
   toggleDealer.addEventListener('change', () => {
-    chrome.storage.sync.set({ dealercheck: toggleDealer.checked });
+    saveDealerAlerts(toggleDealer.checked);
   });
   toggleOem.addEventListener('change', () => {
     chrome.storage.sync.set({ oemidcheck: toggleOem.checked });
@@ -822,9 +855,21 @@ function renderResults(data) {
     // Special dealer warning
     if (data.specialDealers.length > 0) {
       const article = /^[AE]/.test(data.specialDealers[0]) ? 'an ' : 'a ';
-      providerSection.appendChild(
-        makeAlert('This may be ' + article + data.specialDealers.join(' or ') + ' dealer. Check the Dealer Exception list for special instructions.', 'warn')
-      );
+      const alert = makeAlert('This may be ' + article + data.specialDealers.join(' or ') + ' dealer. Check the Dealer Exception list for special instructions.', 'warn');
+      alert.classList.add('pf-dealer-alert');
+      const offButton = document.createElement('button');
+      offButton.className = 'pf-alert-off';
+      offButton.textContent = 'Turn off dealer alerts';
+      alert.lastElementChild.appendChild(offButton);
+      providerSection.appendChild(alert);
+
+      // Only shown when alerts are switched off from here, not on every site while they are off
+      offButton.addEventListener('click', () => {
+        const note = makeAlert('Dealer alerts are off. Turn them back on in settings (gear icon).', 'info');
+        note.classList.add('pf-dealer-note');
+        alert.after(note);
+        saveDealerAlerts(false);
+      });
     }
 
     // Possible providers breakdown

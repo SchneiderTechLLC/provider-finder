@@ -60,7 +60,7 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Page source is captured per scan** — inside `runScan`, so Rescan sees the current page. Rescan empties the panel's results first: the panel is part of the page, and old results would be counted as page text.
 
-**Single storage call** — All three settings (`copycheck`, `dealercheck`, `oemidcheck`) are fetched in a single `chrome.storage.sync.get` call.
+**Single storage call** — All three settings (`copycheck`, `dealeralerts`, `oemidcheck`) are fetched in a single `chrome.storage.sync.get` call.
 
 **Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). Manual copy buttons in the panel work regardless of the auto-copy setting. Chrome blocks copying on http pages; auto-copy then shows a note and the results still appear.
 
@@ -146,7 +146,7 @@ Web component installs:
 
 ## Special Notes
 - The version in `manifest.json` changes only when Eric is ready to upload to the Chrome Web Store. Until then, changes are listed in the changelog under "Next release"; at upload, that heading and the manifest both get the next version number.
-- `dealercheck` setting gates special dealer alerts in the panel. When disabled the special dealer section is suppressed entirely.
+- `dealeralerts` setting shows or hides special dealer alerts, on by default. It replaces `dealercheck`, which was stored as off for everyone but never read; a new name gives everyone the new default. The scan always looks for groups; the panel class `pf-dealer-off` hides the alert, so switching needs no rescan.
 - The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept.
 
 ---
