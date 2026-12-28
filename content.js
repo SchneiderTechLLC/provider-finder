@@ -928,6 +928,7 @@ const providerProofs = [
   { name: 'DEALER.COM',            in: 'code', path: /^\/pixall\/pix-ddc|^\/static\/dist\/v\d+\// },
   { name: 'DEALER INSPIRE',        in: 'code', path: /\/wp-content\/plugins\/dealerinspire/ },
   { name: 'DEALER ON',             in: 'code', path: /^\/dealeron\.js|^\/resources\/global\/dealeron\./ },
+  { name: 'DEALER ALCHEMIST',      in: 'code', path: /^\/app\/themes\/dv-framework/ },  // formerly Dealer Venom
   { name: 'DEALER E PROCESS',      in: 'css',  host: /(^|\.)dealereprocess\.(org|com)$/ },
   { name: 'FOX DEALER',            in: 'code', path: /^\/fdi_minify\// },
   { name: 'SPACEAUTO',             in: 'code', path: /\/wp-content\/plugins\/space-multisite/ },
@@ -1009,7 +1010,8 @@ const providerlist = [
   ['dealerpeak', 'DEALER PEAK'],
   ['dealerspike\\.com', 'DEALER SPIKE'],
   ['dealersync', 'DEALER SYNC'],
-  ['dealervenom', 'DEALER VENOM'],
+  ['dealeralchemist', 'DEALER ALCHEMIST'],
+  ['dealervenom', 'DEALER ALCHEMIST'],
   ['dealerbible', 'DEALERBIBLE'],
   ['dealerscloud', 'DEALERSCLOUD'],
   ['dealersocket', 'DEALERSOCKET'],
