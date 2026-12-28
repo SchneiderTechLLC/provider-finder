@@ -264,6 +264,7 @@ const styles = `
     font-size: 11px;
     font-weight: 600;
     line-height: 1.4;
+    overflow-wrap: anywhere;
     display: flex;
     gap: 7px;
     align-items: flex-start;
@@ -775,7 +776,16 @@ function renderResults(data) {
   const providerSection = makeSection('Website Provider');
 
   if (data.provider) {
-    providerSection.appendChild(makeRow('Detected Provider', data.provider, data.provider));
+    providerSection.appendChild(makeRow(
+      data.proof ? 'Confirmed Provider' : 'Best Guess — Not Sure', data.provider, data.provider, !data.proof
+    ));
+    if (data.proof) {
+      providerSection.appendChild(makeAlert('This site loads ' + data.proof, 'info'));
+    } else if (data.conflict) {
+      providerSection.appendChild(makeAlert('More than one provider\'s files are on this page. Check before using.', 'warn'));
+    } else {
+      providerSection.appendChild(makeAlert('Based only on how often the name appears on the page. Check before using.', 'warn'));
+    }
 
     // Special dealer warning
     if (data.specialDealer) {
@@ -791,7 +801,7 @@ function renderResults(data) {
       const listHeader = document.createElement('div');
       listHeader.className = 'pf-row-label';
       listHeader.style.cssText = 'padding-bottom:6px; letter-spacing:0.08em; font-size:10px; font-weight:600; text-transform:uppercase; color:rgba(255,255,255,0.6);';
-      listHeader.textContent = 'Match Counts';
+      listHeader.textContent = data.conflict ? 'Files Found' : 'Match Counts';
       listWrap.appendChild(listHeader);
       data.possibleProviders.forEach((p, idx) => {
         const item = document.createElement('div');
@@ -908,6 +918,56 @@ document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => 
 });
 
 // ─── DETECTION ───────────────────────────────────────────────────────────────
+
+// Proof of who runs the site: files that only that provider's own sites load. Checked before providerlist,
+// because a mention can come from a link, a plug-in or the dealer's own name.
+//   host — the server the file comes from · path — a folder or file on the dealer's own address
+//   in   — where to look: 'code' = stylesheets and scripts, 'css' = stylesheets only, 'img' = images
+// Dealer.com scripts from other addresses are NOT proof: its analytics script runs on other providers' sites.
+const providerProofs = [
+  { name: 'DEALER.COM',            in: 'code', path: /^\/pixall\/pix-ddc|^\/static\/dist\/v\d+\// },
+  { name: 'DEALER INSPIRE',        in: 'code', path: /\/wp-content\/plugins\/dealerinspire/ },
+  { name: 'DEALER ON',             in: 'code', path: /^\/dealeron\.js|^\/resources\/global\/dealeron\./ },
+  { name: 'DEALER E PROCESS',      in: 'css',  host: /(^|\.)dealereprocess\.(org|com)$/ },
+  { name: 'FOX DEALER',            in: 'code', path: /^\/fdi_minify\// },
+  { name: 'SPACEAUTO',             in: 'code', path: /\/wp-content\/plugins\/space-multisite/ },
+  { name: 'TEAM VELOCITY',         in: 'code', host: /(^|\.)(secureoffersites|tvmwebsitecdn)\.com$/ },
+  { name: 'JAZEL',                 in: 'code', path: /^\/content\/plugins\/jzl-/ },
+  { name: 'CARBASE',               in: 'css',  host: /(^|\.)carbase\.com$/ },
+  { name: 'oADD',                  in: 'code', host: /(^|\.)one\.audi$/ },
+  { name: 'OVERFUEL',              in: 'img',  host: /^static\.overfuel\.com$/ }
+];
+
+// Lists the providers whose own files are on the page, most files first: [{ name, count, example }]
+function findProof() {
+  const site = location.hostname.replace(/^www\./, '');
+  const files = { css: [], js: [], img: [] };
+  const collect = (kind, selector, attribute) => {
+    for (const el of document.querySelectorAll(selector)) {
+      try {
+        files[kind].push(new URL(el.getAttribute(attribute), location.href));
+      } catch {
+        // Not a usable address
+      }
+    }
+  };
+  collect('css', 'link[rel~="stylesheet"][href]', 'href');
+  collect('js', 'script[src]', 'src');
+  collect('img', 'img[src]', 'src');
+  files.code = [...files.css, ...files.js];
+
+  const proven = [];
+  for (const proof of providerProofs) {
+    const found = files[proof.in].filter(({ hostname, pathname }) => proof.host
+      ? proof.host.test(hostname)
+      : (hostname === site || hostname.endsWith('.' + site)) && proof.path.test(pathname));
+    if (found.length > 0) {
+      const file = found[0].hostname + found[0].pathname;
+      proven.push({ name: proof.name, count: found.length, example: file.length > 80 ? file.slice(0, 80) + '…' : file });
+    }
+  }
+  return proven.sort((a, b) => b.count - a.count);
+}
 
 // Website provider list — entries with empty identifiers removed
 const providerlist = [
@@ -1143,6 +1203,8 @@ async function runScan() {
   const results = {
     provider: '',
     possibleProviders: [],
+    proof: '',        // a file that proves the provider, or '' when the answer is a guess
+    conflict: false,  // more than one provider's own files are on the page
     specialDealer: '',
     webPlatform: '',
     oemEnabled: false,
@@ -1180,6 +1242,15 @@ async function runScan() {
 
   // Sort possible providers by count descending
   results.possibleProviders.sort((a, b) => b.count - a.count);
+
+  // Proof decides when exactly one provider has it. Otherwise the answer is a best guess.
+  const proven = findProof();
+  if (proven.length > 0) {
+    results.provider = proven[0].name;
+    results.possibleProviders = proven.length > 1 ? proven : [];
+  }
+  results.proof = proven.length === 1 ? proven[0].example : '';
+  results.conflict = proven.length > 1;
 
   // Special dealer check
   for (const [pattern, name] of dealerlist) {

@@ -62,7 +62,13 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). Manual copy buttons in the panel work regardless of the auto-copy setting. Chrome blocks copying on http pages; auto-copy then shows a note and the results still appear.
 
-**Provider detection** — Cycles through `providerlist` array, counts regex matches per provider in the page source (scripts stripped), and picks the highest match count as the result. Ford Direct sites require searching with scripts included and are handled as a special case. Empty-identifier entries have been removed from the provider list.
+**Provider detection** — Two steps, both in `runScan`.
+1. **Proof** (`providerProofs`, `findProof`): stylesheets, scripts or images that only one provider's own sites load, matched by file server or by folder on the dealer's own address. If exactly one provider has proof, it is the answer and mentions are ignored. If two do, the one with more files is shown as "Not Sure".
+2. **Mentions** (`providerlist`): used only without proof, and always shown as "Not Sure". Counts matches in the page source with scripts stripped; all of a provider's identifiers make one score (`patternsByProvider`). Ford Direct sites are searched with scripts included.
+
+Adding a proof: open at least two of the provider's sites and one that isn't theirs. Use files the site is built from, never a link, a credit line or a plug-in. Known traps: Dealer.com's analytics script runs on other providers' sites (seen on Carbase and oADD), "Powered by" often names a cookie or marketing tool, and the dealer's name can contain an identifier (Audi Dominion).
+
+Sites checked, December 2026: Dealer.com — surpriseford, camelbackford, audinorthscottsdale, audichandler · Dealer Inspire — supershonda, delillo, orielly, mhford · DealerOn — atchinson.net, bellroadtoyota · Dealer E Process — sanpedrocdjr, downeyhyundai · Team Velocity — moonhonda, paragonhonda, claremonttoyota · Jazel — galpinastonmartin, galpinhonda, autocitycredit · Overfuel — steponeautomotive, fishersimports. One site only, confirm with a second: Fox Dealer — glendaleinfiniti · SpaceAuto — mwmotor · Carbase — beadleautogroup · oADD — audidominion.
 
 **OEM detection** — Checks page title and URL for OEM keywords. If a match is found and OEM ID detection is enabled, looks up the provider-specific regex pattern in `OEMArray` and extracts the ID from the page source. `DOMSearch` entries use a meta tag lookup instead. `NA` entries indicate the provider does not use OEM IDs.
 
