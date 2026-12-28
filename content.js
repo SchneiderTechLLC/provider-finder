@@ -822,6 +822,8 @@ function renderResults(data) {
 
   if (data.copyFailed) {
     resultsEl.appendChild(makeAlert('Chrome blocked the automatic copy on this page.', 'info'));
+  } else if (data.guessNotCopied) {
+    resultsEl.appendChild(makeAlert('Unsure provider not automatically copied.', 'info'));
   }
 
   // ── Website Provider section
@@ -1418,7 +1420,8 @@ async function runScan() {
     oemEnabled: false,
     oems: [],         // [{ status, id, brands }], see readOemId
     kbbProducts: [],
-    copyFailed: false
+    copyFailed: false,
+    guessNotCopied: false  // auto-copy is on, but the provider is only a guess
   };
 
   // Capture page source on every scan, so Rescan reads the page as it is now — with and without scripts
@@ -1559,9 +1562,10 @@ if (icoSuperElements.length > 0) {
     chrome.storage.sync.get('copycheck', resolve)
   );
   if (copycheck) {
+    results.guessNotCopied = !!results.provider && !results.proven;
     // Chrome refuses to copy on http pages, or when the page isn't focused. The results still have to show.
     try {
-      const values = [...results.oems.map(oem => oem.id), results.provider, ...results.kbbProducts.map(p => p.key)];
+      const values = [...results.oems.map(oem => oem.id), results.proven ? results.provider : '', ...results.kbbProducts.map(p => p.key)];
       for (const value of values) {
         if (value && !copiedValues.has(value)) {
           await navigator.clipboard.writeText(value);

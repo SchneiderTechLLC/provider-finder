@@ -62,7 +62,7 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Single storage call** — All three settings (`copycheck`, `dealeralerts`, `oemidcheck`) are fetched in a single `chrome.storage.sync.get` call.
 
-**Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). Manual copy buttons in the panel work regardless of the auto-copy setting. Chrome blocks copying on http pages; auto-copy then shows a note and the results still appear.
+**Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). A provider that is only a best guess is not auto-copied; a note says so. Manual copy buttons in the panel work regardless of the auto-copy setting. Chrome blocks copying on http pages; auto-copy then shows a note and the results still appear.
 
 **Provider detection** — Two steps, both in `runScan`.
 1. **Proof** (`providerProofs`, `findProof`): stylesheets, scripts or images that only one provider's own sites load, matched by file server or by folder on the dealer's own address. If exactly one provider has proof, it is the answer and mentions are ignored. If two do, the one with more files is shown as "Not Sure".
