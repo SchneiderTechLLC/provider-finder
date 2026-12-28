@@ -1,0 +1,1292 @@
+(async () => {
+
+// ─── PANEL UI ───────────────────────────────────────────────────────────────
+
+const PANEL_ID = 'pf-panel';
+const TAB_ID   = 'pf-tab';
+
+// Remove any existing panel from a previous run
+const existing = document.getElementById(PANEL_ID);
+if (existing) existing.remove();
+const existingTab = document.getElementById(TAB_ID);
+if (existingTab) existingTab.remove();
+
+const styles = `
+  @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap');
+
+  #pf-panel, #pf-tab {
+    all: initial;
+    font-family: 'Barlow', sans-serif;
+    box-sizing: border-box;
+  }
+
+  #pf-panel *, #pf-tab * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  #pf-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 320px;
+    height: 100vh;
+    background: #0a0f1a;
+    border-left: 1px solid rgba(0, 122, 204, 0.3);
+    box-shadow: -8px 0 40px rgba(0, 0, 0, 0.6);
+    z-index: 2147483647;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(0);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+
+  #pf-panel.collapsed {
+    transform: translateX(310px);
+  }
+
+  #pf-panel.closed {
+    transform: translateX(320px);
+    pointer-events: none;
+  }
+
+  /* Header */
+  #pf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    background: linear-gradient(135deg, #003d7a 0%, #005ba8 100%);
+    border-bottom: 1px solid rgba(0, 122, 204, 0.4);
+    flex-shrink: 0;
+  }
+
+  #pf-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #pf-logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  #pf-logo span {
+    color: #7ec8f7;
+  }
+
+  #pf-subtitle {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1;
+    margin-top: 3px;
+  }
+
+  #pf-close {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+    transition: color 0.15s;
+    font-family: inherit;
+  }
+
+  #pf-close:hover {
+    color: #ffffff;
+  }
+
+  /* Scanning state */
+  #pf-scanning {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 16px;
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  #pf-spinner {
+    width: 32px;
+    height: 32px;
+    border: 2px solid rgba(0, 122, 204, 0.2);
+    border-top-color: #007acc;
+    border-radius: 50%;
+    animation: pf-spin 0.8s linear infinite;
+  }
+
+  @keyframes pf-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Results */
+  #pf-results {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #pf-results::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  #pf-results::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  #pf-results::-webkit-scrollbar-thumb {
+    background: rgba(0,122,204,0.3);
+    border-radius: 2px;
+  }
+
+  /* Section */
+  .pf-section {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .pf-section-header {
+    font-family: 'Barlow', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7ec8f7;
+    padding: 8px 12px 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: rgba(0, 91, 168, 0.1);
+  }
+
+  /* Row */
+  .pf-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    gap: 8px;
+  }
+
+  .pf-row:last-child {
+    border-bottom: none;
+  }
+
+  .pf-row-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pf-row-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 3px;
+  }
+
+  .pf-row-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    word-break: break-all;
+    line-height: 1.3;
+  }
+
+  .pf-row-value.warning {
+    color: #f5a623;
+  }
+
+  .pf-row-value.muted {
+    color: rgba(255,255,255,0.35);
+    font-weight: 400;
+    font-style: italic;
+  }
+
+  /* Copy button */
+  .pf-copy-btn {
+    background: rgba(0, 122, 204, 0.15);
+    border: 1px solid rgba(0, 122, 204, 0.3);
+    color: #7ec8f7;
+    font-family: 'Barlow', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+    margin-top: 1px;
+  }
+
+  .pf-copy-btn:hover {
+    background: rgba(0, 122, 204, 0.3);
+    border-color: rgba(0, 122, 204, 0.6);
+    color: #ffffff;
+  }
+
+  .pf-copy-btn.copied {
+    background: rgba(0, 180, 100, 0.2);
+    border-color: rgba(0, 180, 100, 0.4);
+    color: #4cd97b;
+  }
+
+  /* Warnings / alerts */
+  .pf-alert {
+    margin: 0 12px 8px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: flex;
+    gap: 7px;
+    align-items: flex-start;
+  }
+
+  .pf-alert.warn {
+    background: rgba(245, 166, 35, 0.1);
+    border: 1px solid rgba(245, 166, 35, 0.3);
+    color: #f5a623;
+  }
+
+  .pf-alert.error {
+    background: rgba(220, 60, 60, 0.1);
+    border: 1px solid rgba(220, 60, 60, 0.3);
+    color: #f07070;
+  }
+
+  .pf-alert.info {
+    background: rgba(0, 122, 204, 0.1);
+    border: 1px solid rgba(0, 122, 204, 0.3);
+    color: #7ec8f7;
+  }
+
+  /* Possible providers list */
+  .pf-providers-list {
+    padding: 6px 12px 10px;
+  }
+
+  .pf-provider-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 11px;
+  }
+
+  .pf-provider-item:last-child {
+    border-bottom: none;
+  }
+
+  .pf-provider-item-name {
+    color: rgba(255,255,255,0.6);
+    font-weight: 600;
+  }
+
+  .pf-provider-item-name.top {
+    color: #ffffff;
+  }
+
+  .pf-provider-item-count {
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    font-weight: 600;
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  /* Footer */
+  #pf-footer {
+    padding: 10px 12px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+
+  #pf-rescan-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #003d7a, #005ba8);
+    border: 1px solid rgba(0,122,204,0.4);
+    color: #ffffff;
+    font-family: 'Barlow', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  #pf-rescan-btn:hover {
+    opacity: 0.85;
+  }
+
+  /* Collapsed tab handle */
+  #pf-tab {
+    position: fixed;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%) translateX(0);
+    width: 28px;
+    background: linear-gradient(180deg, #003d7a, #005ba8);
+    border: 1px solid rgba(0,122,204,0.4);
+    border-right: none;
+    border-radius: 6px 0 0 6px;
+    padding: 14px 6px;
+    cursor: pointer;
+    z-index: 2147483646;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    box-shadow: -4px 0 16px rgba(0,0,0,0.4);
+    transition: width 0.15s;
+  }
+
+  #pf-tab:hover {
+    width: 32px;
+  }
+
+  #pf-tab-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7ec8f7;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+  }
+
+  /* Settings view */
+  #pf-settings {
+    position: absolute;
+    inset: 0;
+    background: #0a0f1a;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10;
+  }
+
+  #pf-settings.visible {
+    transform: translateY(0);
+  }
+
+  #pf-settings-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    background: linear-gradient(135deg, #003d7a 0%, #005ba8 100%);
+    border-bottom: 1px solid rgba(0, 122, 204, 0.4);
+    flex-shrink: 0;
+  }
+
+  #pf-settings-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7ec8f7;
+  }
+
+  #pf-settings-back {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    transition: color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  #pf-settings-back:hover {
+    color: #ffffff;
+  }
+
+  #pf-settings-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pf-settings-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7ec8f7;
+    padding: 4px 0 2px;
+  }
+
+  .pf-setting-row {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .pf-setting-row:hover {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(0,122,204,0.3);
+  }
+
+  .pf-setting-text {
+    flex: 1;
+  }
+
+  .pf-setting-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 1.3;
+  }
+
+  .pf-setting-desc {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+
+  /* Toggle switch */
+  .pf-toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .pf-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+
+  .pf-toggle-track {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+    transition: background 0.2s, border-color 0.2s;
+    cursor: pointer;
+  }
+
+  .pf-toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    background: rgba(255,255,255,0.4);
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .pf-toggle input:checked + .pf-toggle-track {
+    background: rgba(0, 122, 204, 0.5);
+    border-color: rgba(0, 122, 204, 0.7);
+  }
+
+  .pf-toggle input:checked + .pf-toggle-track::after {
+    transform: translateX(16px);
+    background: #7ec8f7;
+  }
+
+  /* Gear button */
+  #pf-gear {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+    transition: color 0.15s;
+    font-family: inherit;
+  }
+
+  #pf-gear:hover {
+    color: #ffffff;
+  }
+`;
+
+// Inject styles
+const styleEl = document.createElement('style');
+styleEl.textContent = styles;
+document.head.appendChild(styleEl);
+
+// Build panel DOM
+const panel = document.createElement('div');
+panel.id = PANEL_ID;
+panel.innerHTML = `
+  <div id="pf-header">
+    <div id="pf-header-left">
+      <div>
+        <div id="pf-logo">Provider <span>Finder</span></div>
+        <div id="pf-subtitle">KBB Digital Services</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:4px;align-items:center;">
+      <button id="pf-gear" title="Settings">⚙</button>
+      <button id="pf-close" title="Close">✕</button>
+    </div>
+  </div>
+  <div id="pf-settings">
+    <div id="pf-settings-header">
+      <div id="pf-settings-title">Settings</div>
+      <button id="pf-settings-back">← Back</button>
+    </div>
+    <div id="pf-settings-content">
+      <div class="pf-settings-label">Scan Options</div>
+      <label class="pf-setting-row" for="pf-toggle-copy">
+        <div class="pf-setting-text">
+          <div class="pf-setting-title">Copy to clipboard</div>
+          <div class="pf-setting-desc">Automatically copies detected values in order: OEM ID, provider, KBB product keys.</div>
+        </div>
+        <div class="pf-toggle"><input type="checkbox" id="pf-toggle-copy"><div class="pf-toggle-track"></div></div>
+      </label>
+      <label class="pf-setting-row" for="pf-toggle-dealer">
+        <div class="pf-setting-text">
+          <div class="pf-setting-title">Special dealer alerts</div>
+          <div class="pf-setting-desc">Warns when a site appears to belong to a dealer group with special handling instructions.</div>
+        </div>
+        <div class="pf-toggle"><input type="checkbox" id="pf-toggle-dealer"><div class="pf-toggle-track"></div></div>
+      </label>
+      <label class="pf-setting-row" for="pf-toggle-oem">
+        <div class="pf-setting-text">
+          <div class="pf-setting-title">OEM ID detection</div>
+          <div class="pf-setting-desc">Extracts the OEM-assigned dealer ID for supported OEM and provider combinations.</div>
+        </div>
+        <div class="pf-toggle"><input type="checkbox" id="pf-toggle-oem"><div class="pf-toggle-track"></div></div>
+      </label>
+    </div>
+  </div>
+  <div id="pf-scanning">
+    <div id="pf-spinner"></div>
+    <span>Scanning page...</span>
+  </div>
+  <div id="pf-results" style="display:none"></div>
+  <div id="pf-footer" style="display:none">
+    <button id="pf-rescan-btn">↺ Rescan</button>
+  </div>
+`;
+document.body.appendChild(panel);
+
+// Build collapsed tab handle
+const tab = document.createElement('div');
+tab.id = TAB_ID;
+tab.innerHTML = `<div id="pf-tab-label">PF</div>`;
+document.body.appendChild(tab);
+
+// ─── PANEL BEHAVIOR ─────────────────────────────────────────────────────────
+
+function collapsePanel() {
+  panel.classList.add('collapsed');
+  tab.style.display = 'flex';
+}
+
+function expandPanel() {
+  panel.classList.remove('collapsed');
+  panel.classList.remove('closed');
+  tab.style.display = 'none';
+}
+
+function closePanel() {
+  panel.classList.add('closed');
+  tab.style.display = 'none';
+}
+
+// Close button — fully dismiss
+document.getElementById('pf-close').addEventListener('click', (e) => {
+  e.stopPropagation();
+  closePanel();
+});
+
+// Click on tab — re-expand
+tab.addEventListener('click', expandPanel);
+
+// Settings gear — slide settings view up
+const settingsView = document.getElementById('pf-settings');
+
+document.getElementById('pf-gear').addEventListener('click', (e) => {
+  e.stopPropagation();
+  settingsView.classList.add('visible');
+});
+
+document.getElementById('pf-settings-back').addEventListener('click', (e) => {
+  e.stopPropagation();
+  settingsView.classList.remove('visible');
+});
+
+// Load settings state into toggles and wire up change listeners
+chrome.storage.sync.get(['copycheck', 'dealercheck', 'oemidcheck'], ({ copycheck, dealercheck, oemidcheck }) => {
+  const toggleCopy   = document.getElementById('pf-toggle-copy');
+  const toggleDealer = document.getElementById('pf-toggle-dealer');
+  const toggleOem    = document.getElementById('pf-toggle-oem');
+
+  toggleCopy.checked   = !!copycheck;
+  toggleDealer.checked = !!dealercheck;
+  toggleOem.checked    = !!oemidcheck;
+
+  toggleCopy.addEventListener('change', () => {
+    chrome.storage.sync.set({ copycheck: toggleCopy.checked });
+  });
+  toggleDealer.addEventListener('change', () => {
+    chrome.storage.sync.set({ dealercheck: toggleDealer.checked });
+  });
+  toggleOem.addEventListener('change', () => {
+    chrome.storage.sync.set({ oemidcheck: toggleOem.checked });
+  });
+});
+
+// Click outside panel — collapse to tab
+document.addEventListener('click', (e) => {
+  if (!panel.contains(e.target) && !tab.contains(e.target)) {
+    if (!panel.classList.contains('closed') && !panel.classList.contains('collapsed')) {
+      collapsePanel();
+    }
+  }
+});
+
+// Copy button helper
+function makeCopyBtn(value) {
+  const btn = document.createElement('button');
+  btn.className = 'pf-copy-btn';
+  btn.textContent = 'Copy';
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    await navigator.clipboard.writeText(value);
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.classList.remove('copied');
+    }, 1500);
+  });
+  return btn;
+}
+
+// Build a result row
+function makeRow(label, value, copyValue, isWarning = false) {
+  const row = document.createElement('div');
+  row.className = 'pf-row';
+  const content = document.createElement('div');
+  content.className = 'pf-row-content';
+  const labelEl = document.createElement('div');
+  labelEl.className = 'pf-row-label';
+  labelEl.textContent = label;
+  const valueEl = document.createElement('div');
+  valueEl.className = 'pf-row-value' + (isWarning ? ' warning' : '');
+  valueEl.textContent = value;
+  content.appendChild(labelEl);
+  content.appendChild(valueEl);
+  row.appendChild(content);
+  if (copyValue) row.appendChild(makeCopyBtn(copyValue));
+  return row;
+}
+
+// Build an alert banner
+function makeAlert(message, type = 'warn') {
+  const el = document.createElement('div');
+  el.className = 'pf-alert ' + type;
+  const icon = type === 'warn' ? '⚠' : type === 'error' ? '✕' : 'ℹ';
+  el.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+  return el;
+}
+
+// Build a section with a header
+function makeSection(title) {
+  const section = document.createElement('div');
+  section.className = 'pf-section';
+  const header = document.createElement('div');
+  header.className = 'pf-section-header';
+  header.textContent = title;
+  section.appendChild(header);
+  return section;
+}
+
+// Render results into panel
+function renderResults(data) {
+  const resultsEl = document.getElementById('pf-results');
+  const scanningEl = document.getElementById('pf-scanning');
+  const footerEl = document.getElementById('pf-footer');
+  resultsEl.innerHTML = '';
+
+  // ── Website Provider section
+  const providerSection = makeSection('Website Provider');
+
+  if (data.provider) {
+    providerSection.appendChild(makeRow('Detected Provider', data.provider, data.provider));
+
+    // Special dealer warning
+    if (data.specialDealer) {
+      providerSection.appendChild(
+        makeAlert('This may be ' + data.specialDealer + ' dealer. Check the Dealer Exception list for special instructions.', 'warn')
+      );
+    }
+
+    // Possible providers breakdown
+    if (data.possibleProviders && data.possibleProviders.length > 1) {
+      const listWrap = document.createElement('div');
+      listWrap.className = 'pf-providers-list';
+      const listHeader = document.createElement('div');
+      listHeader.className = 'pf-row-label';
+      listHeader.style.cssText = 'padding-bottom:6px; letter-spacing:0.08em; font-size:10px; font-weight:600; text-transform:uppercase; color:rgba(255,255,255,0.6);';
+      listHeader.textContent = 'Match Counts';
+      listWrap.appendChild(listHeader);
+      data.possibleProviders.forEach((p, idx) => {
+        const item = document.createElement('div');
+        item.className = 'pf-provider-item';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'pf-provider-item-name' + (idx === 0 ? ' top' : '');
+        nameEl.textContent = p.name;
+        const countEl = document.createElement('span');
+        countEl.className = 'pf-provider-item-count';
+        countEl.textContent = p.count;
+        item.appendChild(nameEl);
+        item.appendChild(countEl);
+        listWrap.appendChild(item);
+      });
+      providerSection.appendChild(listWrap);
+    }
+
+  } else if (data.webPlatform) {
+    providerSection.appendChild(
+      makeAlert('Provider not found. Site appears to be on ' + data.webPlatform + '.', 'info')
+    );
+  } else {
+    const noResult = document.createElement('div');
+    noResult.className = 'pf-row';
+    const val = document.createElement('div');
+    val.className = 'pf-row-value muted';
+    val.textContent = 'No provider detected';
+    noResult.appendChild(val);
+    providerSection.appendChild(noResult);
+  }
+
+  resultsEl.appendChild(providerSection);
+
+  // ── OEM ID section
+  const oemSection = makeSection('OEM ID');
+
+  if (!data.oemEnabled) {
+    const offRow = document.createElement('div');
+    offRow.className = 'pf-row';
+    const val = document.createElement('div');
+    val.className = 'pf-row-value muted';
+    val.textContent = 'OEM ID check disabled in options';
+    offRow.appendChild(val);
+    oemSection.appendChild(offRow);
+  } else if (!data.oemDetected) {
+    const offRow = document.createElement('div');
+    offRow.className = 'pf-row';
+    const val = document.createElement('div');
+    val.className = 'pf-row-value muted';
+    val.textContent = 'No supported OEM detected on this page';
+    offRow.appendChild(val);
+    oemSection.appendChild(offRow);
+  } else if (data.oemError) {
+    oemSection.appendChild(makeAlert(data.oemError, 'error'));
+  } else if (data.oemNumber) {
+    oemSection.appendChild(makeRow(data.oem + ' OEM ID', data.oemNumber, data.oemNumber));
+  }
+
+  resultsEl.appendChild(oemSection);
+
+  // ── KBB Products section
+  const kbbSection = makeSection('KBB Products');
+
+  if (data.kbbProducts.length === 0) {
+    const noKbb = document.createElement('div');
+    noKbb.className = 'pf-row';
+    const val = document.createElement('div');
+    val.className = 'pf-row-value muted';
+    val.textContent = 'No KBB products found';
+    noKbb.appendChild(val);
+    kbbSection.appendChild(noKbb);
+  } else {
+    data.kbbProducts.forEach(product => {
+      const hasWarning = product.warning != null;
+      kbbSection.appendChild(makeRow(product.type, product.key, product.key, hasWarning));
+      if (hasWarning) {
+        kbbSection.appendChild(makeAlert(product.warning, 'warn'));
+      }
+    });
+  }
+
+  resultsEl.appendChild(kbbSection);
+
+  // Show results, hide spinner
+  scanningEl.style.display = 'none';
+  resultsEl.style.display = 'flex';
+  footerEl.style.display = 'block';
+}
+
+// ─── RESCAN ──────────────────────────────────────────────────────────────────
+
+document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  document.getElementById('pf-scanning').style.display = 'flex';
+  document.getElementById('pf-results').style.display = 'none';
+  document.getElementById('pf-footer').style.display = 'none';
+  expandPanel();
+  const results = await runScan();
+  renderResults(results);
+});
+
+// ─── DETECTION ───────────────────────────────────────────────────────────────
+
+// Capture page source - with and without scripts
+const docbody = document.documentElement.outerHTML;
+const docBodyNoScripts = document.body.innerHTML.replace(
+  /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ''
+);
+
+// Website provider list — entries with empty identifiers removed
+const providerlist = [
+  ['\\.dealer\\.com/', 'DEALER.COM'],
+  ['dealerinspire\\.com', 'DEALER INSPIRE'],
+  ['sincro', 'SINCRO'],
+  ['ansira', 'SINCRO'],
+  ['321ignition', '321 IGNITION'],
+  ['allautonetwork', 'ALL AUTO NETWORK'],
+  ['All Auto Network', 'ALL AUTO NETWORK'],
+  ['autodealertech', 'AUTODEALERTECH'],
+  ['autoxplorer', 'AUTOXPLORER'],
+  ['automanager', 'AUTO MANAGER'],
+  ['automatrix', 'AUTOMATRIX'],
+  ['autofunds', 'AUTOFUNDS'],
+  ['asnsoftware', 'ASN'],
+  ['autosalesweb', 'AUTOSALESWEB'],
+  ['autofusion', 'AUTO FUSION'],
+  ['autorevo', 'AUTOREVO'],
+  ['vehiclesnetwork', 'VEHICLESNETWORK'],
+  ['carbase', 'CARBASE'],
+  ['carcasm', 'CARCASM'],
+  ['cardealerpress', 'CARDEALERPRESS'],
+  ['carsforsale\\.com', 'CARSFORSALE.COM'],
+  ['commercialwebservices', 'COMMERCIAL WEBSERVICES'],
+  ['clickmotive', 'CLICKMOTIVE'],
+  ['datgate', 'DATGATE'],
+  ['dealeractive', 'DEALER ACTIVE'],
+  ['Dealer Car Search', 'DEALER CAR SEARCH'],
+  ['dealercenter', 'DEALER CENTER'],
+  ['dealerdirect', 'DEALER DIRECT'],
+  ['dealereprocess', 'DEALER E PROCESS'],
+  ['dealerfire', 'DEALERSOCKET'],
+  ['dealerhd', 'DEALER HD'],
+  ['dealerlabs', 'DEALER LABS'],
+  ['dealermasters', 'DEALER MASTERS'],
+  ['dealermedia', 'DEALER MEDIA'],
+  ['dealeron\\.com', 'DEALER ON'],
+  ['dealerpeak', 'DEALER PEAK'],
+  ['dealerspike\\.com', 'DEALER SPIKE'],
+  ['dealersync', 'DEALER SYNC'],
+  ['dealervenom', 'DEALER VENOM'],
+  ['dealerbible', 'DEALERBIBLE'],
+  ['dealerscloud', 'DEALERSCLOUD'],
+  ['dealersocket', 'DEALERSOCKET'],
+  ['dealerwebb', 'DEALERWEBB'],
+  ['dealerwebsites', 'DEALERWEBSITES.COM'],
+  ['dealrcloud', 'DEALR.CLOUD'],
+  ['digigo', 'DIGIGO'],
+  ['digisphere', 'DIGISPHERE'],
+  ['dominion', 'DOMINION'],
+  ['driverseat', 'DRIVER SEAT'],
+  ['drivingforce', 'DRIVING FORCE'],
+  ['eleadone', 'E LEAD ONE'],
+  ['ebizautos', 'EBIZ AUTOS'],
+  ['ecarlist', 'ECARLIST'],
+  ['foxdealer', 'FOX DEALER'],
+  ['fullthrottle\\.ai', 'FULLTHROTTLE'],
+  ['fusionZONE', 'FUSION ZONE AUTOMOTIVE'],
+  ['fzautomotive', 'FUSION ZONE AUTOMOTIVE'],
+  ['getmyauto', 'GET MY AUTO'],
+  ['goxeedealer', 'GOXEE DEALER'],
+  ['idweb', 'IDWEB'],
+  ['ignitexds', 'IGNITE XDS'],
+  ['inventrue', 'INVENTRUE'],
+  ['jazel\\.com', 'JAZEL'],
+  ['jazelc\\.com', 'JAZEL'],
+  ['marketvision', 'MARKET VISION'],
+  ['motionfuze', 'MOTIONFUZE'],
+  ['motorfuse', 'MOTIONFUZE'],
+  ['ridemotive', 'MOTIVE'],
+  ['motorcarmarketing', 'MOTORCAR MARKETING'],
+  ['motorcarmarkdown', 'MOTORCAR MARKETING'],
+  ['motortrak', 'MOTOR TRAK'],
+  ['motorwebs', 'FUSION ZONE AUTOMOTIVE'],
+  ['nabthat', 'NABTHAT'],
+  ['nakedlime', 'NAKED LIME'],
+  ['/oadd/', 'oADD'],
+  ['optiauto', 'OPTIAUTO'],
+  ['overfuel\\.com', 'OVERFUEL'],
+  ['pixelmotion', 'PIXEL MOTION'],
+  ['promax', 'PROMAX'],
+  ['remora', 'REMORA'],
+  ['rndinteractive', 'RND INTERACTIVE'],
+  ['savvydealer', 'SAVVYDEALER'],
+  ['searchmarketinggroup', 'SEARCH MARKETING GROUP'],
+  ['searchoptics', 'SEARCH OPTICS'],
+  ['seosport', 'SEO SPORT'],
+  ['spinutech', 'SPINUTECH'],
+  ['sokal', 'SOKAL MEDIA'],
+  ['spaceauto', 'SPACEAUTO'],
+  ['steeringinnovation', 'STEERING INNOVATION'],
+  ['streamcompanies', 'STREAMCOMPANIES'],
+  ['surgemetrix', 'SURGEMETRIX'],
+  ['teamvelocity', 'TEAM VELOCITY'],
+  ['teamvelocityportal', 'TEAM VELOCITY'],
+  ['tvm-', 'TEAM VELOCITY'],
+  ['team velocity', 'TEAM VELOCITY'],
+  ['thinkcreative', 'THINK CREATIVE'],
+  ['v12soft', 'V12 SOFTWARE'],
+  ['v12-auto', 'V12 SOFTWARE'],
+  ['v12ai', 'V12 SOFTWARE'],
+  ['v12autodealers', 'V12 SOFTWARE'],
+  ['vinsolutions', 'VINSOLUTIONS'],
+  ['visionamp', 'VISIONAMP'],
+  ['waynereaves', 'WAYNE REAVES'],
+  ['wix\\.com', 'WIX'],
+  ['worlddealer', 'WORLD DEALER'],
+  ['FordDirect', 'FORD DIRECT']
+];
+
+const dealerlist = [
+  ['lithia\\.com', 'a Lithia'],
+  ['a sonic automotive', 'a Sonic Automotive'],
+  ['sonicautomotive', 'a Sonic Automotive'],
+  ['group1', 'a Group 1'],
+  ['koons', 'a Koons'],
+  ['kunes', 'a Kunes'],
+  ['berkshirehathaway', 'a Bershire Hathaway'],
+  ['earnhardt', 'an Earnhardt'],
+  ['penske', 'a Penske'],
+  ['victoryautomotive', 'a Victory Automotive'],
+  ['Jim Ellis', 'a Jim Ellis'],
+  ['nucar', 'a Nucar'],
+  ['schomp\\.com', 'a Schomp']
+];
+
+const oemidlist = [
+  ['Honda', 'Honda', 0],
+  ['Acura', 'Acura', 1],
+  ['Audi', 'Audi', 2],
+  ['Stellantis', 'Stellantis', 3],
+  ['Chrysler', 'Stellantis', 3],
+  ['Jeep', 'Stellantis', 3],
+  ['Dodge', 'Stellantis', 3],
+  ['CDJR', 'Stellantis', 3],
+  ['Alfa Romeo', 'Stellantis', 4],
+  ['Genesis', 'Genesis', 5],
+  ['Toyota', 'Toyota', 6],
+  ['Lexus', 'Lexus', 7]
+];
+
+const plat = [
+  ['wordpress', 'WORDPRESS'],
+  ['wp-content', 'WORDPRESS'],
+  ['squarespace', 'SQUARESPACE']
+];
+
+const OEMArray = [
+  // Honda 0
+  [
+    ['DEALER.COM', '"hondaoem":"', '"'],
+    ['DEALER INSPIRE', '"oemDealerID":"', '"'],
+    ['FUSION ZONE AUTOMOTIVE', '\'dealerID\' content=\'', '\''],
+    ['DEALER ON', '"dealerID" content="', '"'],
+    ['TEAM VELOCITY', 'name="dealerID" content="', '"'],
+    ['SINCRO', '"bac":"', '"'],
+    ['NABTHAT', 'DOMSearch', 'dealerID'],
+    ['DEALER E PROCESS', 'name="dealerID" content="', '"'],
+  ],
+  // Acura 1
+  [
+    ['DEALER.COM', '"adw":"', '"'],
+    ['DEALER INSPIRE', '"oem_code":"', '"'],
+    ['FUSION ZONE AUTOMOTIVE', 'acura_dealer_code": "', '"'],
+    ['DEALER ON', '\'Acura\', \'', '\''],
+    ['SINCRO', '"dealerCode":"', '"']
+  ],
+  // Audi 2
+  [
+    ['DEALER.COM', '"aoa":"', '"']
+  ],
+  // Stellantis CDJR 3
+  [
+    ['DEALER.COM', '"cllc":"', '"'],
+    ['DEALER INSPIRE', '"oem_code":"', '"'],
+    ['DEALER ON', '"dealerID": "', '"'],
+    ['DEALER E PROCESS', '"dealer_code":"', '"'],
+    ['FUSION ZONE AUTOMOTIVE', 'NA', ''],
+    ['SINCRO', 'NA', ''],
+    ['PIXEL MOTION', 'dealerID : "', '"']
+  ],
+  // Stellantis Alfa Romeo 4
+  [
+    ['DEALER.COM', '"ar":"', '"'],
+    ['DEALER SYNC', 'NA', '']
+  ],
+  // Genesis 5
+  [
+    ['DEALER.COM', '"dealerID" content="', '"']
+  ],
+  // Toyota 6
+  [
+    ['DEALER INSPIRE', '"dealerCode":"', '"'],
+    ['DEALER.COM', '"toyota":"', '"']
+  ],
+  // Lexus 7
+  [
+    ['DEALER E PROCESS', 'oem_code: "', '"']
+  ]
+];
+
+// PA iframe URL patterns
+const paPatterns = [
+  'syndication.kbb.com/priceadvisor',
+  'syndication.kbb.com/newcar',
+  'syndication.kbb.com/usedcar'
+];
+
+async function runScan() {
+  const results = {
+    provider: '',
+    possibleProviders: [],
+    specialDealer: '',
+    webPlatform: '',
+    oemEnabled: false,
+    oemDetected: false,
+    oem: '',
+    oemNumber: '',
+    oemError: null,
+    kbbProducts: []
+  };
+
+  // Ford Direct sites require searching with scripts included
+  const isFordDirect = docBodyNoScripts.match(/FordDirect/gi) !== null;
+  const searchBody = isFordDirect ? document.body.innerHTML : docBodyNoScripts;
+
+  // Cycle through providers — highest match count wins
+  let highScore = 0;
+  for (const [pattern, name] of providerlist) {
+    if (isFordDirect && pattern === 'FordDirect') continue;
+    const matches = searchBody.match(new RegExp(pattern, 'gi'));
+    if (matches) {
+      results.possibleProviders.push({ name, count: matches.length });
+      if (matches.length > highScore) {
+        results.provider = name;
+        highScore = matches.length;
+      }
+    }
+  }
+
+  // Sort possible providers by count descending
+  results.possibleProviders.sort((a, b) => b.count - a.count);
+
+  // Special dealer check
+  for (const [pattern, name] of dealerlist) {
+    if (docBodyNoScripts.match(new RegExp(pattern, 'gi'))) {
+      results.specialDealer = name;
+    }
+  }
+
+  // Platform fallback
+  if (!results.provider) {
+    for (const [pattern, name] of plat) {
+      if (docbody.match(new RegExp(pattern, 'gi'))) {
+        results.webPlatform = name;
+      }
+    }
+  }
+
+  // OEM detection
+  const titleMatch = docbody.match(/<title[^>]*>([^<]+)<\/title>/);
+  const url = document.URL;
+
+  for (const [keyword, oemName, oemIndex] of oemidlist) {
+    const inTitle = titleMatch ? titleMatch[1].includes(keyword) : false;
+    const inUrl = url.includes(keyword.toLocaleLowerCase());
+    if (inTitle || inUrl) {
+      results.oemDetected = true;
+      results.oem = oemName;
+
+      const { oemidcheck } = await new Promise(resolve =>
+        chrome.storage.sync.get('oemidcheck', resolve)
+      );
+      results.oemEnabled = !!oemidcheck;
+
+      if (oemidcheck) {
+        const oemEntries = OEMArray[oemIndex];
+        const providerEntry = oemEntries.find(([p]) => p === results.provider);
+
+        if (!providerEntry) {
+          results.oemError = oemName + ' OEM ID detection not set up for ' + results.provider + '. Please contact the Extension Administrator.';
+        } else {
+          const [, prefix, suffix] = providerEntry;
+          if (prefix === 'DOMSearch') {
+            const meta = document.querySelector(`meta[name="${suffix}"]`);
+            if (meta) results.oemNumber = meta.content;
+          } else if (prefix !== 'NA') {
+            const re = new RegExp(prefix + '(.*?)' + suffix);
+            const z = docbody.match(re);
+            if (z) {
+              results.oemNumber = z[1];
+            } else {
+              results.oemError = oemName + ' OEM ID not detected on the page.';
+            }
+          }
+          if (!results.oemNumber && !results.oemError) {
+            results.oemError = 'ALERT (8675-309): ' + oemName + ' OEM ID not detected. ' + results.provider + ' may not use OEM IDs, or this may be a group site or used car dealership.';
+          }
+        }
+      }
+      break;
+    }
+  }
+
+  // KBB product detection — iframes
+  const iframes = document.getElementsByTagName('iframe');
+  for (const el of iframes) {
+    const src = el.getAttribute('src');
+    if (!src) continue;
+    const isVisible = !el.parentElement.classList.contains('hidden');
+
+    if (src.match('//www.kbb.com/instant-cash-offer')) {
+      if (isVisible) {
+        const svocMatch = src.toUpperCase().match('W/(.*)/43A');
+        const key = svocMatch
+          ? svocMatch[1]
+          : src.toLowerCase().match('groupid=(.*?)(&)')[1];
+        const type = svocMatch ? 'ICO (iframe) — SVOC' : 'ICO (iframe) — Group ID';
+        const warning = el.getAttribute('loading') ? 'Lazy loading detected on this iframe.' : null;
+        results.kbbProducts.push({ type, key, warning });
+        break;
+      }
+    } else if (src.match('//ldti.syndication.kbb.com')) {
+      if (isVisible) {
+        const key = src.toLowerCase().match('kbb\\.com/\\?profileid=(.*)')[1];
+        results.kbbProducts.push({ type: 'Lead Driver (iframe)', key, warning: null });
+        break;
+      }
+    } else if (paPatterns.some(p => src.match(p))) {
+      if (isVisible) {
+        const key = src.toLowerCase().match('\\?apikey=([^&]*)')[1];
+        results.kbbProducts.push({ type: 'Price Advisor (iframe)', key, warning: null });
+        break;
+      }
+    }
+  }
+
+  // KBB product detection — web components
+  const icoElements = document.getElementsByTagName('interactive-banner-hydrator');
+  if (icoElements.length > 0) {
+    const el = icoElements[0];
+    const key = el.getAttribute('dealer-id') || el.getAttribute('group-id') || '';
+    const type = el.getAttribute('dealer-id') ? 'ICO (web component) — SVOC' : 'ICO (web component) — Group ID';
+    // Only add if key differs from any iframe ICO already captured (duplicate install)
+    const alreadyCaptured = results.kbbProducts.some(p => p.key === key);
+    results.kbbProducts.push({ type, key, warning: alreadyCaptured ? 'Also detected as iframe install — may be a duplicate.' : null });
+  }
+	
+	
+	// ICO super-component — unified ICO/TIA install method.
+// Matched on tag name only; the #icoSuperComponentContent wrapper is
+// provider-controlled and not reliable as an anchor.
+const icoSuperElements = document.getElementsByTagName('ico-funnel-component-hydrator');
+if (icoSuperElements.length > 0) {
+  const key = icoSuperElements[0].getAttribute('dealer-id') || '';
+  // A super-component install should be the only install on the page,
+  // so any prior detection at all is a misconfiguration — not just a key collision.
+  const hasOtherInstall = results.kbbProducts.length > 0;
+  results.kbbProducts.push({
+    type: 'ICO (super-component) — SVOC',
+    key,
+    warning: hasOtherInstall ? 'Another ICO install was also detected. Super-component should be the only install on the page.' : null
+  });
+}
+	
+	
+
+  const tiaElement = document.getElementById('kbb-leaddriver-search');
+  if (tiaElement !== null) {
+    const key = tiaElement.getAttribute('data-key');
+    const alreadyCaptured = results.kbbProducts.some(p => p.key === key);
+    results.kbbProducts.push({ type: 'TIA (web component)', key, warning: alreadyCaptured ? 'Also detected as iframe install — may be a duplicate.' : null });
+  }
+
+  // Auto-copy to clipboard if enabled, in order: OEM ID → provider → KBB product keys
+  const { copycheck } = await new Promise(resolve =>
+    chrome.storage.sync.get('copycheck', resolve)
+  );
+  if (copycheck) {
+    if (results.oemNumber) await navigator.clipboard.writeText(results.oemNumber);
+    if (results.provider) await navigator.clipboard.writeText(results.provider);
+    const seen = new Set();
+    for (const product of results.kbbProducts) {
+      if (product.key && !seen.has(product.key)) {
+        await navigator.clipboard.writeText(product.key);
+        seen.add(product.key);
+      }
+    }
+  }
+
+  return results;
+}
+
+// ─── RUN ─────────────────────────────────────────────────────────────────────
+
+const scanResults = await runScan();
+renderResults(scanResults);
+
+})();

@@ -1,0 +1,142 @@
+# Provider Finder — Project Context
+
+## What It Is
+A Chrome extension (Manifest V3) used internally by the KBB Digital Services implementation team at Cox Automotive. It scans automotive dealer websites and returns:
+- The website platform/provider (e.g. Dealer.com, Dealer Inspire, Dealer On)
+- The OEM-assigned dealer ID for supported OEM/provider combinations
+- Whether the site belongs to a designated special dealer group
+- Any KBB products installed on the page (ICO, TIA, Lead Driver, Price Advisor) and their associated keys
+
+Results appear in a slide-in panel on the right side of the page. Detected values can be copied to clipboard individually via buttons in the panel, or automatically on scan if the "Copy to clipboard" setting is enabled.
+
+---
+
+## Publisher
+**SchneiderTech LLC** — Eric Schneider, President  
+Internal tool, not publicly distributed. Team size is approximately 6 users.
+
+---
+
+## Current Version
+**v0.0.2.00** (changelog is one version ahead at 0.0.2.01 — see Special Notes)
+
+---
+
+## File Structure
+```
+content.js       — Main script. Injected into the active tab on trigger. Contains all
+                   detection logic (provider, OEM, special dealer, KBB products) and
+                   the full panel UI (HTML, CSS, behavior). Wrapped in an async IIFE
+                   to prevent re-injection scope conflicts.
+
+background.js    — Service worker. Handles install defaults, icon click, and context
+                   menu click. Both triggers execute content.js.
+
+manifest.json    — Manifest V3. Permissions: storage, activeTab, scripting,
+                   contextMenus. No options_page. Keyboard shortcut: Ctrl+Shift+F.
+
+changelog.html   — Version history in HTML ul/li format.
+```
+
+---
+
+## Architecture Decisions
+
+**Single script** — Provider detection and KBB product detection were previously split across `content.js` (provider/OEM) and `eventPage.js` (KBB products). These are now unified in `content.js`. `eventPage.js` has been deleted.
+
+**IIFE wrap** — The entire `content.js` is wrapped in `(async () => { ... })()` so that `const`/`let` declarations don't persist in the page's JS environment between runs, allowing the extension to be triggered multiple times without a page refresh.
+
+**Panel UI** — Results are displayed in a slide-in panel injected into the page DOM, replacing the old `alert()` based output. The panel has three sections: Website Provider, OEM ID, KBB Products. Clicking outside collapses it to a tab handle on the right edge. The X button dismisses it completely. A gear icon opens an inline settings view that slides up from the bottom of the panel.
+
+**Settings in panel** — The standalone options page (`options.html`, `options.js`) has been removed. Settings (copy to clipboard, special dealer alerts, OEM ID detection) now live inside the panel's gear settings view. Storage is still `chrome.storage.sync` so settings persist across updates, restarts, and cache clears.
+
+**Single storage call** — All three settings (`copycheck`, `dealercheck`, `oemidcheck`) are fetched in a single `chrome.storage.sync.get` call.
+
+**Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). Manual copy buttons in the panel always work regardless of the auto-copy setting.
+
+**Provider detection** — Cycles through `providerlist` array, counts regex matches per provider in the page source (scripts stripped), and picks the highest match count as the result. Ford Direct sites require searching with scripts included and are handled as a special case. Empty-identifier entries have been removed from the provider list.
+
+**OEM detection** — Checks page title and URL for OEM keywords. If a match is found and OEM ID detection is enabled, looks up the provider-specific regex pattern in `OEMArray` and extracts the ID from the page source. `DOMSearch` entries use a meta tag lookup instead. `NA` entries indicate the provider does not use OEM IDs.
+
+**KBB product detection** — Scans iframes and web components. Only one iframed product is expected per page, so the iframe loop `break`s on first match. ICO web component (`interactive-banner-hydrator`) uses `dealer-id` or `group-id` (whichever is present). Duplicate keys between iframe and web component installs are detected and flagged as warnings; clipboard writes deduplicate them.
+
+**ICO super-component** — A newer install method that delivers ICO and Trade-In Advisor from the same code. Only ICO is detected; TIA via super-component is not functioning as expected and is intentionally out of scope. Detection matches on the tag name `ico-funnel-component-hydrator` alone. The `#icoSuperComponentContent` wrapper from the published selector is deliberately **not** used as an anchor — it is provider-controlled and would silently fail if renamed or if the component were placed elsewhere. Only `dealer-id` is captured. `theme` and `offer-code` are present on the element but intentionally ignored (see Known Gaps).
+
+**Super-component exclusivity check** — A super-component install should be the *only* KBB install on a page. Its warning therefore uses a presence check (`results.kbbProducts.length > 0`) rather than the key-based `alreadyCaptured` pattern used by the two blocks above it. The invariant being enforced is "nothing else should be here," not "the same key appeared twice" — a key-based check would stay silent when a stale iframe install carries a *different* SVOC, which is the misconfiguration most worth catching. This deviation from the surrounding pattern is deliberate and should not be "corrected" for consistency.
+
+**Super-component block ordering** — The super-component block runs after the `interactive-banner-hydrator` block and before the TIA check. If both an ICO web component and a super-component are somehow present, the warning lands on the super-component row, which is correct: the super-component is the newer install and the one to keep.
+
+---
+
+## Coding Conventions
+- **camelCase** throughout
+- **`const`/`let`** — no `var`
+- **`for...of`** loops — no `while` with manual index counters
+- **Comments** — concise but descriptive, explain the "why" where not obvious
+- **Discuss before building** — scope is confirmed before code is written
+- **Name deviations explicitly** — when a new block breaks from an established local pattern, the reason is stated in a comment and in conversation, not left to be discovered
+- `providerEntry` = a row from `OEMArray` matching the detected website provider (not OEM-related despite the name — the OEM and the website provider are separate concepts)
+
+---
+
+## Known Gaps / Future Work (prioritized)
+1. **Possible providers collapsible** — match counts list currently always visible; should collapse by default
+2. **OEM pattern suggestion engine** — when a known OEM + unknown provider combination is encountered, run a heuristic scan for common OEM ID key names (`dealerID`, `dealer_code`, `oem_code`, etc.) and surface candidate regex patterns in a dev-facing sub-panel for the user to review and optionally hardcode
+3. **Provider confidence indicator** — visual High/Medium/Low label based on spread between top match count and runner-up
+4. **Scan history** — store last N scans (URL + timestamp + results) in `chrome.storage.local`
+5. **Tab-aware rescanning** — detect URL changes and prompt rescan to prevent stale results
+6. **Export / copy all** — single button to copy a formatted summary to clipboard
+7. **OEM ID array expansion** — several provider/OEM combinations are missing entries; the pattern suggestion engine (item 2) is intended to help fill these gaps organically
+8. **Keyboard shortcut to toggle panel** — show/hide without triggering a rescan
+9. **Super-component `group-id` fallback** — no group-scoped super-component install has been observed. If one appears, mirror the `dealer-id || group-id` fallback and label used by the `interactive-banner-hydrator` block. One-line addition.
+10. **Super-component `offer-code`** — present on the element (`offer-code="w"`), currently unused. No identified use case yet.
+11. **`theme` as an OEM cross-check** — the super-component carries `theme` (e.g. `"honda"`), which overlaps with what OEM detection already infers from title/URL. Potential validation signal or fallback when title/URL detection misses. Not scoped.
+12. **Multi-product pages** — the iframe loop's `break` and the "one install per page" assumption hold today. If a page can ever legitimately carry two iframed products, the loop needs `continue` instead, which changes existing detection behavior and is a deliberate decision, not a cleanup.
+
+---
+
+## Product Detection Reference (current)
+```
+Iframe installs (one per page, loop breaks on first match):
+  ICO            — //www.kbb.com/instant-cash-offer   → SVOC from W/(.*)/43A, else groupid
+  Lead Driver    — //ldti.syndication.kbb.com          → profileid
+  Price Advisor  — syndication.kbb.com/priceadvisor|newcar|usedcar → apikey
+
+Web component installs:
+  ICO            — <interactive-banner-hydrator>       → dealer-id || group-id
+  ICO super-comp — <ico-funnel-component-hydrator>     → dealer-id only
+  TIA            — #kbb-leaddriver-search              → data-key
+```
+
+---
+
+## OEM Array Index Reference
+```
+0 — Honda
+1 — Acura
+2 — Audi
+3 — Stellantis (CDJR)
+4 — Stellantis (Alfa Romeo)
+5 — Genesis
+6 — Toyota
+7 — Lexus
+```
+
+---
+
+## Special Notes
+- The changelog is intentionally one version ahead of the Chrome Web Store release. The dev machine runs the latest version locally; the changelog is updated to match when a version is pushed publicly.
+- `dealercheck` setting gates special dealer alerts in the panel. When disabled the special dealer section is suppressed entirely.
+- The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept.
+
+---
+
+## Session Log
+
+### Session — ICO super-component detection
+- Added detection for the ICO super-component install method (`ico-funnel-component-hydrator`), tested and confirmed working on a live page.
+- Scoped to ICO only; TIA via super-component excluded because it is not functioning as expected.
+- Decided to match on tag name rather than the `#icoSuperComponentContent > ico-funnel-component-hydrator` selector, to avoid coupling detection to a provider-controlled wrapper.
+- Captured `dealer-id` only. `theme` explicitly excluded from both the panel and the clipboard — it is not a key.
+- Chose a presence-based exclusivity warning over the existing key-based duplicate check; rationale recorded in Architecture Decisions.
+- Changelog entry added under 0.0.2.01: `<li>Added detection for the ICO super-component install method.</li>`

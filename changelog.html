@@ -1,0 +1,249 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Change Log</title>
+<style>
+body {
+	font-family: Gotham, "Helvetica Neue", Helvetica, Arial, "sans-serif";
+}
+</style>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+</head>
+<body>
+<h1>Provider Finder Change Log</h1>
+<h3>0.0.2.01</h3>
+<ul>
+  <li>Removed VinCue from vendor list.</li>
+  <li>Added detection for the ICO super-component install method.</li>
+</ul>
+<h3>0.0.2.00</h3>
+<ul>
+  <li>Replaced alert-based output with a slide-in panel UI themed to KBB Digital Services branding.</li>
+  <li>Unified provider scan and KBB product detection into a single trigger — both icon click and context menu now run the full scan.</li>
+  <li>Panel displays results in three sections: Website Provider, OEM ID, and KBB Products.</li>
+  <li>Each detected value has its own copy button with visual confirmation.</li>
+  <li>Panel collapses to a tab handle on the right edge when clicking outside, and can be re-expanded without rescanning.</li>
+  <li>Added Rescan button in panel footer.</li>
+  <li>Renamed context menu item to "Provider Finder — Scan Page".</li>
+  <li>Fixed bug where extension became inoperable after first run without a page refresh.</li>
+  <li>Fixed bug where clipboard was not populated when OEM ID detection was enabled but no OEM ID was found.</li>
+  <li>Consolidated three separate chrome.storage.sync.get calls into a single call.</li>
+  <li>Clipboard writes now execute sequentially to ensure correct order in clipboard managers.</li>
+  <li>Removed dead provider list entries with empty identifiers.</li>
+  <li>Replaced separate options page with a settings panel accessible via the gear icon in the panel header.</li>
+  <li>Removed options.html, options.js, and eventPage.js from the extension.</li>
+  <li>Removed options_page entry from manifest.json.</li>
+  <li>Added exception warnings for Penske, Neucar, Victory, and Jim Ellis.</li>
+</ul>
+<h3>0.0.1.18</h3>
+<ul>
+  <li>Modified Team Velocity identifiers.</li>
+  <li>Modified Jazzel identifiers.</li>
+</ul>
+<h3>0.0.1.17</h3>
+<ul>
+  <li>Updated PA detection to reflect new iframe URL format.</li>
+  <li>Added group ICO detection.</li>
+</ul>
+<h3>0.0.1.16</h3>
+<ul>
+  <li>Added visual list to the provider alert box showing all the results of the provider search with their corresponding number counts. It displays under the heading "Possible Providers"</li>
+  <li>Fixed issue with regex characters not being escaped properly which caused false positive for non-dealer.com sites that contained the string "*dealer*com".</li>
+  <li>Chaged dealer list search to use DOM with no scripts to prevent false positives.</li>
+</ul>
+<h3>0.0.1.15</h3>
+<ul>
+  <li>Updated DealerOn Honda OEM dectection regex expression. DOM uses double quotes instead of single.</li>
+</ul>
+<h3>0.0.1.14</h3>
+<ul>
+  <li>Added OEM ID detection for Toyota, Lexus, and Genesis.</li>
+  <li>Added function to check document body with scripts for Ford Direct websites because FD does not allow vendor to add branding to site.</li>
+  <li>Added Schomp to special dealer notifications.</li>
+</ul>
+<h3>0.0.1.13</h3>
+<ul>
+  <li>Regex match for providers excludes text between script tags. Fixes issue where some sites returning false positive because of GA4 script containing multiple provider identifiers.</li>
+  <li>Change identifier for Dealer.com to ".dealer.com" because previous identifier required searching javascript code.</li>
+  <li>Added instructions to check Dealer Exceptions list to the special dealer notification.</li>
+  <li>Added Earnhardt Auto Centers to special dealer notifications.</li>
+</ul>
+<h3>0.0.1.12</h3>
+<ul>
+  <li>Updated all Ansira references to Sincro.</li>
+  <li>Added VINCUE and SpaceAuto to vendors.</li>
+  <li>Added Honda OEM ID validation for Dealer eProcess.</li>
+  <li>Added Dealer Spike to vendors.</li>
+  <li>Change identifier for Dealer.com to "DDC.WS.state" because previous identifier was attributed to GTM.</li>
+  <li>Removed HOMENET as a website provider.</li>
+  <li>Modified iframe regedit to detect installs that use the vendors' iframe widgets that don't use https: prefix in URL.</li>
+  <li>Added delay to copy clipboard to hopefully solve copy to clipboard feature from intermittently not working.</li>
+  <li>Removed deprecated background.persistent attribute which requires Manifest Version 2 or lower.</li>
+</ul>
+<h3>0.0.1.11</h3>
+<ul>
+  <li>Removed WIX as an unknown provider platform option.</li>
+  <li>Changed provider detection to use the DOM rather than source code.</li>
+  <li>Added oADD as a website provider.</li>
+</ul>
+<h3>0.0.1.10</h3>
+<ul>
+  <li>Added detection for Price Advisor. Positive detection will output API key.</li>
+  <li>Changed context menu lable to KBB Detection.</li>
+</ul>
+<h3>0.0.1.9</h3>
+<ul>
+  <li>Fixed issue with DDC sites returning false results for pages with hidden products.</li>
+  <li>Updated Sincro to Ansira</li>
+</ul>
+<h3>0.0.1.8</h3>
+<ul>
+  <li>Added Lazy Loading detection for iframed ICO pages.</li>
+  <li>Corrected case sensitive issue with API detection for Lead Driver / Site Driver.</li>
+  <li>Added case sensitive protection to ICO iframe SVOC detection.</li>
+  <li>Updated context menu label to ICO-TIA-LD.</li>
+</ul>
+<h3>0.0.1.7</h3>
+<ul>
+  <li>Added API detection for Lead Driver / Site Driver.</li>
+</ul>
+<h3>0.0.1.6</h3>
+<ul>
+  <li>Fixed bug that added undefined value for iframe when non-ico iframe was present.</li>
+</ul>
+<h3>0.0.1.5</h3>
+<ul>
+  <li>Fixed regex issue where ICO/TIA identifier results in error if there is no src attribute in an iframe.</li>
+</ul>
+<h3>0.0.1.4</h3>
+<ul>
+  <li>Modified alert box for ICO/TIA identifier so that the text is selectable and able to be copied.</li>
+  <li>Added support to identify the SVOC on an iframed ICO page.</li>
+</ul>
+<h3>0.0.1.3</h3>
+<ul>
+  <li>Added Overfuel to provider list.</li>
+  <li>Added Dealer Masters to provider list.</li>
+  <li>Added context menu option to check for Dealer-ID or TIA Data Key.</li>
+</ul>
+<h3>0.0.1.2</h3>
+<ul>
+  <li>Changed identifier for Lithia to "lithia.com" to prevent false positives.</li>
+  <li>Added NABTHAT to Honda OEM ID detection.</li>
+  <li>Added ability to check DOM for meta tags containing OEM ID.<br>
+    <strong>Note:</strong>Right now, only NABTHAT using DOM. Function hardcoded for NABTHAT. Need to update once we have another DOM provider.</li>
+  <li>Created new designation "DOMSearch" to identify web providers that require searching DOM for OEM ID.</li>
+  <li>Created new designation "NA" to identify dealers who do not use the OEM ID in the website source code or DOM.</li>
+  <li>Updated Team Velocity designation from NA to default search source code.</li>
+  <li>Added PIXEL MOTION to Stellantis OEM ID detection.</li>
+  <li>Added error handling for websites that should have OEM ID but don't. e.g. Fusion Zone Honda sometimes does not have ID on all Honda websites.</li>
+</ul>
+<h3>0.0.1.1</h3>
+<ul>
+  <li>Changed dealer.com identifier to "DDC.dataLayer" instead of ".dealer.com" because of false positives on non DDC sites.</li>
+  <li>Updated the 8675-309 alert to indicate that the provider either does not use OEM IDs on the page or the user needs to check whether site is a group site or used car dealership.</li>
+  <li>Added MOTIVE to website provider list.</li>
+  <li>Added Sincro to Stellantis OEM ID detection (<font color="red">unsupported</font>)</li>
+  <li>Added Sincro to Acura OEM ID detection.</li>
+  <li>Fixed bug that unnecessarily looped OEM ID array causing a null response and false error.</li>
+  <li>Added Alfa Romeo / Stellantis to OEM ID detection.</li>
+  <li>Added DEALER SYNC to Alfa Romeo OEM ID detection (<font color="red">unsupported</font>).</li>
+</ul>
+<h3>0.0.1.0</h3>
+<ul>
+  <li>Introduced OEM ID Detection</li>
+  <ul>
+    <li>Features</li>
+    <ul>
+      <li>Activation toggle in options</li>
+      <li>OEM ID detection for list below</li>
+      <li>Unsupported web provider alert</li>
+      <li>Web provider provision alert</li>
+    </ul>
+  </ul>
+  <ul>
+    <li>Special Notes</li>
+    <ul>
+      <li>Google Chrome may require permission to let the browser access the clipboard.</li>
+    </ul>
+  </ul>
+  <ul>
+    <li>OEM / Provider List</li>
+    <ul>
+      <li>Honda</li>
+      <ul>
+        <li>Dealer.com</li>
+        <li>Dealer Inspire</li>
+        <li>DealerOn</li>
+        <li>Fusion Zone Automotive</li>
+        <li>Team Velocity (<font color="red">unsupported</font>)</li>
+        <li>Sincro</li>
+      </ul>
+    </ul>
+    <ul>
+      <li>Acura</li>
+      <ul>
+        <li>Dealer.com</li>
+        <li>Dealer Inspire</li>
+        <li>DealerOn</li>
+        <li>Fusion Zone Automotive</li>
+      </ul>
+    </ul>
+    <ul>
+      <li>Audi</li>
+      <ul>
+        <li>Dealer.com</li>
+      </ul>
+    </ul>
+    <ul>
+      <li>Stellantis</li>
+      <ul>
+        <li>Dealer.com</li>
+        <li>Dealer Inspire</li>
+        <li>DealerOn</li>
+        <li>Fusion Zone Automotive (<font color="red">unsupported</font>)</li>
+      </ul>
+    </ul>
+  </ul>
+  <li>Reduced chance for false positive OEMID alert, by changing OEM matching to check Title tag and URL instead of full docbody for identifier.</li>
+</ul>
+<h3>0.0.0.7</h3>
+<ul>
+  <li>Added GET MY AUTO website vendor.</li>
+  <li>Replaced "aan" with "All Auto Network" identifier for ALL AUTO NETWORK.</li>
+  <li>Replaced "wix" with "wix.com" identifier for WIX.</li>
+</ul>
+<h3>0.0.0.6</h3>
+<ul>
+  <li>Added additional identifier "aan" for ALL AUTO NETWORK.</li>
+  <li>Added additional identifier "fzautomotive" for FUSION ZONE AUTOMOTIVE</li>
+  <li>Corrected spelling of Kunes Auto Group.</li>
+</ul>
+<h3>0.0.0.5</h3>
+<ul>
+  <li>Added MOTORCAR MARKETING to provider list.</li>
+  <li>Changed method of capturing page content before DOM executes. Fixes issues with javascript plugins from 3rd party vendors loading content into source and returning a false positive.</li>
+  <li>Discovered bug: Copy function will not work if website URL is not secure (https). No fix.</li>
+</ul>
+<h3>0.0.0.4</h3>
+<ul>
+  <li>Added functionality to check for website platform if provider not found.</li>
+  <li>FusionZone acquired Motorwebs. Updated provider list.</li>
+</ul>
+<h3>0.0.0.3</h3>
+<ul>
+  <li>Bug - Falsly identifying site as a Sonic dealership due to accessibility widget code. Fix - Changed identifiers for Sonic dealers to "a Sonic Automotive" and "sonicautomotive"."</li>
+  <li>Removed default options settings so they don't reset each time extension is updated.</li>
+</ul>
+<h3>0.0.0.2</h3>
+<ul>
+  <li>Added option to check for special dealers.</li>
+</ul>
+<h3>0.0.0.1</h3>
+<ul>
+  <li>Intial launch.</li>
+  <li>Added option to copy website provider to clipboard.</li>
+</ul>
+</body>
+</html>
