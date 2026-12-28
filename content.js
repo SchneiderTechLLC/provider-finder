@@ -761,6 +761,10 @@ function renderResults(data) {
   const footerEl = document.getElementById('pf-footer');
   resultsEl.innerHTML = '';
 
+  if (data.copyFailed) {
+    resultsEl.appendChild(makeAlert('Chrome blocked the automatic copy on this page.', 'info'));
+  }
+
   // ── Website Provider section
   const providerSection = makeSection('Website Provider');
 
@@ -1121,7 +1125,8 @@ async function runScan() {
     oem: '',
     oemNumber: '',
     oemError: null,
-    kbbProducts: []
+    kbbProducts: [],
+    copyFailed: false
   };
 
   // Capture page source on every scan, so Rescan reads the page as it is now — with and without scripts
@@ -1285,14 +1290,19 @@ if (icoSuperElements.length > 0) {
     chrome.storage.sync.get('copycheck', resolve)
   );
   if (copycheck) {
-    if (results.oemNumber) await navigator.clipboard.writeText(results.oemNumber);
-    if (results.provider) await navigator.clipboard.writeText(results.provider);
-    const seen = new Set();
-    for (const product of results.kbbProducts) {
-      if (product.key && !seen.has(product.key)) {
-        await navigator.clipboard.writeText(product.key);
-        seen.add(product.key);
+    // Chrome refuses to copy on http pages, or when the page isn't focused. The results still have to show.
+    try {
+      if (results.oemNumber) await navigator.clipboard.writeText(results.oemNumber);
+      if (results.provider) await navigator.clipboard.writeText(results.provider);
+      const seen = new Set();
+      for (const product of results.kbbProducts) {
+        if (product.key && !seen.has(product.key)) {
+          await navigator.clipboard.writeText(product.key);
+          seen.add(product.key);
+        }
       }
+    } catch {
+      results.copyFailed = true;
     }
   }
 
