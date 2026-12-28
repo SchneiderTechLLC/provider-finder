@@ -876,6 +876,8 @@ function renderResults(data) {
 document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => {
   e.stopPropagation();
   document.getElementById('pf-scanning').style.display = 'flex';
+  // Emptied, not just hidden: the panel is part of the page, so old results would be scanned as page text
+  document.getElementById('pf-results').innerHTML = '';
   document.getElementById('pf-results').style.display = 'none';
   document.getElementById('pf-footer').style.display = 'none';
   expandPanel();
@@ -884,12 +886,6 @@ document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => 
 });
 
 // ─── DETECTION ───────────────────────────────────────────────────────────────
-
-// Capture page source - with and without scripts
-const docbody = document.documentElement.outerHTML;
-const docBodyNoScripts = document.body.innerHTML.replace(
-  /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ''
-);
 
 // Website provider list — entries with empty identifiers removed
 const providerlist = [
@@ -1112,6 +1108,12 @@ async function runScan() {
     oemError: null,
     kbbProducts: []
   };
+
+  // Capture page source on every scan, so Rescan reads the page as it is now — with and without scripts
+  const docbody = document.documentElement.outerHTML;
+  const docBodyNoScripts = document.body.innerHTML.replace(
+    /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ''
+  );
 
   // Ford Direct sites require searching with scripts included
   const isFordDirect = docBodyNoScripts.match(/FordDirect/gi) !== null;
