@@ -1353,6 +1353,9 @@ function kbbSnapshot() {
   return [...found].map(el => el.tagName + attributes.map(name => el.getAttribute(name)).join('|')).join('\n');
 }
 
+// Keeps the timer on the toolbar icon running until the results are shown (see background.js)
+const waiting = chrome.runtime.connect({ name: 'pf-waiting' });
+
 if (document.readyState !== 'complete') {
   const scanningText = document.getElementById('pf-scanning-text');
   scanningText.textContent = 'Waiting for page to load...';
@@ -1377,8 +1380,8 @@ let lastSnapshot = kbbSnapshot();
 try {
   await scanAndRender();
 } finally {
-  // Clears the waiting badge on the toolbar icon, once the panel has really been drawn
-  requestAnimationFrame(() => chrome.runtime.sendMessage({ type: 'pf-results-shown' }));
+  // Stops the timer on the toolbar icon, once the panel has really been drawn
+  requestAnimationFrame(() => waiting.disconnect());
 }
 
 while (watchingKbb) {
