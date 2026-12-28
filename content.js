@@ -1374,7 +1374,12 @@ const stillWatching = () => document.readyState !== 'complete' || performance.no
 watchingKbb = stillWatching();
 let scannedWhileLoading = document.readyState !== 'complete';
 let lastSnapshot = kbbSnapshot();
-await scanAndRender();
+try {
+  await scanAndRender();
+} finally {
+  // Clears the waiting badge on the toolbar icon, once the panel has really been drawn
+  requestAnimationFrame(() => chrome.runtime.sendMessage({ type: 'pf-results-shown' }));
+}
 
 while (watchingKbb) {
   await new Promise(resolve => setTimeout(resolve, 500));
