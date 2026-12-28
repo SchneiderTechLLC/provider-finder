@@ -18,7 +18,7 @@ Internal tool, not publicly distributed. Team size is approximately 6 users.
 ---
 
 ## Current Version
-**v0.0.2.03** in the repo (`SchneiderTechLLC/provider-finder`, `main`)
+**v0.0.2.04** in the repo (`SchneiderTechLLC/provider-finder`, `main`)
 
 ---
 
@@ -52,7 +52,7 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Panel first, then scan** — `background.js` injects with `injectImmediately`, because Chrome otherwise holds the script until the page has loaded and the click looks ignored. `content.js` shows the panel with "Waiting for page to load...", then scans once the page has fully loaded, or 5 seconds after its HTML was read if something slow is holding the load up (`LOAD_LIMIT`). A second click while waiting takes over from the first. The script starts with `void`: Chrome holds back the page's load event until an early-injected script's promise resolves, and this script waits for that event, so returning the promise would lock both up.
 
-**Toolbar badge** — Chrome draws nothing on a page that is blank behind a slow stylesheet or script, so the panel is invisible there too. `background.js` therefore puts "…" on the icon at the click, and `content.js` sends `pf-results-shown` to clear it once the results are drawn. "!" means the script could not be injected: the site hasn't answered yet, or Chrome doesn't allow scanning that page. Known limit: a click while moving from one site to another scans the old page until the new one arrives.
+**Toolbar timer** — Chrome draws nothing on a page that is blank behind a slow stylesheet or script, so the panel is invisible there too. `background.js` therefore draws a moving timer on the icon at the click. `content.js` holds a connection (`pf-waiting`) open until the results are drawn; when it closes, or the tab leaves the page, the normal icon returns. A "!" badge means the script could not be injected: the site hasn't answered yet, or Chrome doesn't allow scanning that page. Known limit: a click while moving from one site to another scans the old page until the new one arrives.
 
 **Automatic rescan** — KBB's scripts add their products after the load event (the super-component loader only starts then). For 10 seconds after the page has loaded (`WATCH_TIME`), the KBB elements and their IDs are checked twice a second, and a change triggers a rescan. A scan that ran before the page finished is repeated when it does. Automatic rescans copy only values that were not copied yet; the Rescan button copies everything again.
 
