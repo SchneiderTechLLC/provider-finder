@@ -1126,8 +1126,10 @@ for (const [pattern, name] of providerlist) {
 //   title   — in the page title
 //   page    — in the page source with scripts removed; only for a full company name or a group's own folder,
 //             because a short name also turns up in reviews, staff bios and street names
+//   files   — the server a stylesheet, script or image comes from
 //   dealerCom — the instructions apply to Dealer.com sites only, so other providers show no alert
 const dealerGroups = [
+  { name: 'AMSI',               files: /(^|\.)web-assets\.net$/ },  // its stores never name the group, but load its ad agency's files
   { name: 'Berkshire Hathaway', address: /berkshirehathawayauto/, title: /\bBerkshire Hathaway\b/i },
   { name: 'Earnhardt',          address: /(?<!dale)earnhardt|(^|\.)nobull(jobs)?\.com$/, title: /(?<!\bDale )\bEarnhardt\b/i },  // Dale Earnhardt Jr. stores are not this group
   { name: 'Group 1',            address: /(^|\.)group1/, title: /\bGroup 1\b/i },
@@ -1157,11 +1159,20 @@ function findDealerGroups(provider, source) {
   for (const link of document.querySelectorAll('a[href]')) {
     if (link.hostname) addresses.add(link.hostname.toLowerCase());
   }
+  const fileHosts = new Set();
+  for (const el of document.querySelectorAll('link[href], script[src], img[src]')) {
+    try {
+      fileHosts.add(new URL(el.href || el.src).hostname);
+    } catch {
+      // Not a usable address
+    }
+  }
   return dealerGroups
     .filter(({ dealerCom }) => !dealerCom || provider === 'DEALER.COM')
-    .filter(({ address, title, page }) => [...addresses].some(host => address.test(host))
+    .filter(({ address, title, page, files }) => (address && [...addresses].some(host => address.test(host)))
       || (title && title.test(document.title))
-      || (page && page.test(source)))
+      || (page && page.test(source))
+      || (files && [...fileHosts].some(host => files.test(host))))
     .map(({ name }) => name);
 }
 
