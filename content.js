@@ -1248,12 +1248,12 @@ const oemBrands = [
   { name: 'BMW',           words: ['BMW'] },
   { name: 'Buick',         words: ['Buick'] },
   { name: 'Cadillac',      words: ['Cadillac'] },
-  { name: 'Chevrolet',     words: ['Chevrolet', 'Chevy'] },
+  { name: 'Chevrolet',     words: ['Chevrolet', 'Chevy'], ids: 10 },
   { name: 'Ferrari',       words: ['Ferrari'] },
   { name: 'Fiat',          words: ['Fiat'], confirm: true },
-  { name: 'Ford',          words: ['Ford'], confirm: true },
+  { name: 'Ford',          words: ['Ford'], ids: 8, confirm: true },
   { name: 'GMC',           words: ['GMC'] },
-  { name: 'Hyundai',       words: ['Hyundai'] },
+  { name: 'Hyundai',       words: ['Hyundai'], ids: 9 },
   { name: 'INEOS',         words: ['INEOS'] },
   { name: 'INFINITI',      words: ['INFINITI'] },
   { name: 'Jaguar',        words: ['Jaguar'] },
@@ -1370,6 +1370,18 @@ const OEMArray = [
   // Lexus 7
   [
     ['DEALER E PROCESS', 'oem_code: "', '"']
+  ],
+  // Ford 8
+  [
+    ['DEALER.COM', '"paCode":"(?!\\[)', '"']  // the page also has an unfilled "paCode":"[[DDC...
+  ],
+  // Hyundai 9
+  [
+    ['DEALER E PROCESS', 'oem_code: "', '"']
+  ],
+  // Chevrolet 10
+  [
+    ['DEALER INSPIRE', '"oemDealerID":"', '"']
   ]
 ];
 

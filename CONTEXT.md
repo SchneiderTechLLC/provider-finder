@@ -140,6 +140,9 @@ Web component installs:
 5 — Genesis
 6 — Toyota
 7 — Lexus
+8 — Ford
+9 — Hyundai
+10 — Chevrolet
 ```
 
 ---
