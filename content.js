@@ -244,6 +244,14 @@ const styles = `
     color: #f5a623;
   }
 
+  #pf-panel .pf-guess-source {
+    font-size: 11px;
+    line-height: 1.4;
+    color: rgba(255,255,255,0.7);
+    overflow-wrap: anywhere;
+    margin-top: 4px;
+  }
+
   /* Copy button */
   #pf-panel .pf-copy-btn {
     background: rgba(0, 122, 204, 0.15);
@@ -515,6 +523,12 @@ const styles = `
     transition: background 0.15s, border-color 0.15s;
   }
 
+  /* The best guess setting does nothing while OEM ID detection is off */
+  #pf-panel .pf-setting-row:has(input:disabled) {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   #pf-panel .pf-setting-row:hover {
     background: rgba(255,255,255,0.05);
     border-color: rgba(0,122,204,0.3);
@@ -652,6 +666,13 @@ panel.innerHTML = `
         </div>
         <div class="pf-toggle"><input type="checkbox" id="pf-toggle-oem"><div class="pf-toggle-track"></div></div>
       </label>
+      <label class="pf-setting-row" for="pf-toggle-guess">
+        <div class="pf-setting-text">
+          <div class="pf-setting-title">OEM ID best guess (experimental)</div>
+          <div class="pf-setting-desc">Looks for a likely OEM ID when there is no confirmed rule. Needs OEM ID detection. Always check the result.</div>
+        </div>
+        <div class="pf-toggle"><input type="checkbox" id="pf-toggle-guess"><div class="pf-toggle-track"></div></div>
+      </label>
     </div>
   </div>
   <div id="pf-scanning">
@@ -723,14 +744,17 @@ function saveDealerAlerts(on) {
 }
 
 // Load settings state into toggles and wire up change listeners
-chrome.storage.sync.get(['copycheck', 'dealeralerts', 'oemidcheck'], ({ copycheck, dealeralerts, oemidcheck }) => {
+chrome.storage.sync.get(['copycheck', 'dealeralerts', 'oemidcheck', 'oemguess'], ({ copycheck, dealeralerts, oemidcheck, oemguess }) => {
   const toggleCopy   = document.getElementById('pf-toggle-copy');
   const toggleDealer = document.getElementById('pf-toggle-dealer');
   const toggleOem    = document.getElementById('pf-toggle-oem');
+  const toggleGuess  = document.getElementById('pf-toggle-guess');
 
   toggleCopy.checked   = !!copycheck;
   showDealerAlerts(dealeralerts !== false);
   toggleOem.checked    = !!oemidcheck;
+  toggleGuess.checked  = !!oemguess;
+  toggleGuess.disabled = !oemidcheck;
 
   toggleCopy.addEventListener('change', () => {
     chrome.storage.sync.set({ copycheck: toggleCopy.checked });
@@ -740,6 +764,10 @@ chrome.storage.sync.get(['copycheck', 'dealeralerts', 'oemidcheck'], ({ copychec
   });
   toggleOem.addEventListener('change', () => {
     chrome.storage.sync.set({ oemidcheck: toggleOem.checked });
+    toggleGuess.disabled = !toggleOem.checked;
+  });
+  toggleGuess.addEventListener('change', () => {
+    chrome.storage.sync.set({ oemguess: toggleGuess.checked });
   });
 });
 
@@ -923,19 +951,31 @@ function renderResults(data) {
     oemSection.appendChild(offRow);
   }
 
-  // IDs first, then the brands without one
-  const byFound = (a, b) => (b.status === 'found') - (a.status === 'found');
-  for (const { status, id, brands } of [...data.oems].sort(byFound)) {
+  // IDs first, then guesses, then the brands without either
+  const rank = ({ status, guesses }) => status === 'found' ? 0 : guesses && guesses.length > 0 ? 1 : 2;
+  const byFound = (a, b) => rank(a) - rank(b);
+  for (const { status, id, guesses, brands } of [...data.oems].sort(byFound)) {
     const names = brands.join(', ');
     const provider = data.provider || 'this provider';
     if (status === 'found') {
       oemSection.appendChild(makeRow(names + ' OEM ID', id, id));
-    } else if (status === 'noRules') {
+    } else if (guesses && guesses.length > 0) {
+      for (const guess of guesses) {
+        const row = makeRow(names + ' OEM ID: Best Guess — Experimental', guess.id, guess.id, true);
+        row.querySelector('.pf-row-label').classList.add('unsure');
+        const source = document.createElement('div');
+        source.className = 'pf-guess-source';
+        source.textContent = 'Found in: ' + guess.fields.join(', ');
+        row.querySelector('.pf-row-content').appendChild(source);
+        oemSection.appendChild(row);
+      }
+      oemSection.appendChild(makeAlert('Not a confirmed rule. Check the dealer\'s account page before using.', 'warn'));
+    } else if (status === 'noRules' || guesses) {
       const row = document.createElement('div');
       row.className = 'pf-row';
       const val = document.createElement('div');
       val.className = 'pf-row-value muted';
-      val.textContent = names + ': no OEM ID lookup yet';
+      val.textContent = names + (guesses ? ': no OEM ID found' : ': no OEM ID lookup yet');
       row.appendChild(val);
       oemSection.appendChild(row);
     } else {
@@ -1301,6 +1341,36 @@ function findOemBrands() {
 // For brands without a known format: 3 to 8 letters and numbers, at least one of them a number
 const ANY_OEM_ID = '(?=[A-Z]*\\d)[A-Z\\d]{3,8}';
 
+// Fields seen holding a real OEM ID. Capitals matter: dealerID holds it, but dealerId is the website
+// provider's own number, which can look exactly like an OEM ID.
+const oemIdFields = [
+  'oem_code', 'oemDealerID', 'oemProgramCode', 'shiftDealerID', 'dealerID', 'dealerCode', 'dealer_code', 'dealerCd',
+  'iPerceptions_DealerCode', 'dealerBac', 'bac', 'paCode', 'dealerPACode'
+];
+
+// Experimental: looks for an ID in the brand's format in any of those fields, or in a field named after the brand
+// (Dealer.com: "mazda", "mazda-export"). Returns up to three: [{ id, fields }], found in the most fields first.
+function guessOemId(brand, source) {
+  const names = brand.words.map(word => word.toLowerCase().replace(/[ -]/g, '[-_ ]?') + '(?:[-_]?(?:oem|export))?');
+  const pattern = '(?<![\\w-])(' + [...oemIdFields, ...names].join('|') + ')\\\\?["\']?'  // the field, quoted or not
+    + '(?:\\s*[:=]\\s*|\\s+content=)\\\\?["\']?'                                        // field: value, field=value, or a meta tag
+    + '((?!(?:19|20)\\d{2}\\b)(?:' + (brand.format || ANY_OEM_ID) + '))(?![\\w-])';               // not a model year
+  const fieldsById = new Map();
+  for (const [, field, id] of source.matchAll(new RegExp(pattern, 'g'))) {
+    fieldsById.set(id, (fieldsById.get(id) || new Set()).add(field));
+  }
+  // Kia stores link to an accessories site named after their ID: https://PA062.kia...
+  if (brand.name === 'Kia') {
+    for (const [, id] of source.matchAll(/\/\/([A-Z]{2}\d{3})\.kia/g)) {
+      fieldsById.set(id, (fieldsById.get(id) || new Set()).add('Kia accessories link'));
+    }
+  }
+  return [...fieldsById]
+    .map(([id, fields]) => ({ id, fields: [...fields] }))
+    .sort((a, b) => b.fields.length - a.fields.length)
+    .slice(0, 3);
+}
+
 // Looks up one brand's OEM ID for the provider: { status, id }
 //   found · blank (the field is there but empty) · missing (no field) · noProvider (no rule for this provider) · noRules
 function readOemId(brand, provider, source) {
@@ -1453,7 +1523,7 @@ async function runScan() {
     specialDealers: [],
     webPlatform: '',
     oemEnabled: false,
-    oems: [],         // [{ status, id, brands }], see readOemId
+    oems: [],         // [{ status, id, guesses, brands }], see readOemId and guessOemId. guesses is null when not looked for
     kbbProducts: [],
     copyFailed: false,
     guessNotCopied: false  // auto-copy is on, but the provider is only a guess
@@ -1508,8 +1578,8 @@ async function runScan() {
   }
 
   // OEM detection
-  const { oemidcheck } = await new Promise(resolve =>
-    chrome.storage.sync.get('oemidcheck', resolve)
+  const { oemidcheck, oemguess } = await new Promise(resolve =>
+    chrome.storage.sync.get(['oemidcheck', 'oemguess'], resolve)
   );
   results.oemEnabled = !!oemidcheck;
   if (oemidcheck) {
@@ -1517,8 +1587,11 @@ async function runScan() {
     const groups = new Map();
     for (const brand of findOemBrands()) {
       const { status, id = '' } = readOemId(brand, results.provider, docbody);
-      const key = status + id;
-      if (!groups.has(key)) groups.set(key, { status, id, brands: [] });
+      // A guess only where there is no rule. Where there is one, its answer stands, even "not detected".
+      const noRule = status === 'noRules' || status === 'noProvider';
+      const guesses = oemguess && noRule ? guessOemId(brand, docbody) : null;
+      const key = status + id + JSON.stringify(guesses);
+      if (!groups.has(key)) groups.set(key, { status, id, guesses, brands: [] });
       groups.get(key).brands.push(brand.name);
     }
     results.oems = [...groups.values()];

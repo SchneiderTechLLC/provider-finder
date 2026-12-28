@@ -1,10 +1,11 @@
 chrome.runtime.onInstalled.addListener(() => {
   // Set defaults only where nothing is stored yet. Dealer alerts start on, the rest off.
-  chrome.storage.sync.get(['copycheck', 'dealeralerts', 'oemidcheck'], (result) => {
+  chrome.storage.sync.get(['copycheck', 'dealeralerts', 'oemidcheck', 'oemguess'], (result) => {
     const defaults = {};
     if (result.copycheck === undefined) defaults.copycheck = false;
     if (result.dealeralerts === undefined) defaults.dealeralerts = true;
     if (result.oemidcheck === undefined) defaults.oemidcheck = false;
+    if (result.oemguess === undefined) defaults.oemguess = false;
     if (Object.keys(defaults).length > 0) {
       chrome.storage.sync.set(defaults);
     }
