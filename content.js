@@ -1232,55 +1232,57 @@ function findDealerGroups(provider, source) {
 
 // Every brand in Codetron's OEM list (OEM_OPTIONS in its constants.js)
 //   words   — how the brand is written. Matched as whole words in the page title, and without spaces or hyphens in the domain
+//   format  — what its OEM IDs look like, from the full account list (December 2026). Nearly every ID fits;
+//             the few that don't are why a confirmed rule still accepts other values
 //   ids     — its row in OEMArray. Brands without one have no OEM ID lookup yet
 //   confirm — the name is also part of ordinary words or town names (Bedford, Lincoln), so the domain counts only
 //             when the title names the brand too
 const oemBrands = [
-  { name: 'Honda',         words: ['Honda'], ids: 0 },
-  { name: 'Acura',         words: ['Acura'], ids: 1 },
-  { name: 'Audi',          words: ['Audi'], ids: 2 },
-  { name: 'Stellantis',    words: ['Stellantis', 'Chrysler', 'Jeep', 'Dodge', 'CDJR', 'CJDR'], ids: 3 },
-  { name: 'Stellantis',    words: ['Ram'], ids: 3, confirm: true },
-  { name: 'Alfa Romeo',    words: ['Alfa Romeo'], ids: 4 },
-  { name: 'Genesis',       words: ['Genesis'], ids: 5 },
-  { name: 'Toyota',        words: ['Toyota'], ids: 6 },
-  { name: 'Lexus',         words: ['Lexus'], ids: 7 },
+  { name: 'Honda',         words: ['Honda'], format: '20\\d{4}', ids: 0 },
+  { name: 'Acura',         words: ['Acura'], format: '25\\d{4}', ids: 1 },
+  { name: 'Audi',          words: ['Audi'], format: '4\\d{2}[A-Z]\\d{2}', ids: 2 },
+  { name: 'Stellantis',    words: ['Stellantis', 'Chrysler', 'Jeep', 'Dodge', 'CDJR', 'CJDR'], format: '\\d{5}', ids: 3 },
+  { name: 'Stellantis',    words: ['Ram'], format: '\\d{5}', ids: 3, confirm: true },
+  { name: 'Alfa Romeo',    words: ['Alfa Romeo'], format: '69\\d{3}', ids: 4 },
+  { name: 'Genesis',       words: ['Genesis'], format: '[A-Z]{2}\\d{3}', ids: 5 },
+  { name: 'Toyota',        words: ['Toyota'], format: '\\d{5}', ids: 6 },
+  { name: 'Lexus',         words: ['Lexus'], format: '6\\d{4}', ids: 7 },
   { name: 'Aston Martin',  words: ['Aston Martin'] },
-  { name: 'Bentley',       words: ['Bentley'] },
-  { name: 'BMW',           words: ['BMW'] },
-  { name: 'Buick',         words: ['Buick'] },
-  { name: 'Cadillac',      words: ['Cadillac'] },
-  { name: 'Chevrolet',     words: ['Chevrolet', 'Chevy'], ids: 10 },
+  { name: 'Bentley',       words: ['Bentley'], format: '\\d{4}' },
+  { name: 'BMW',           words: ['BMW'], format: '\\d{5}', ids: 16 },
+  { name: 'Buick',         words: ['Buick'], format: '\\d{6}', ids: 10 },
+  { name: 'Cadillac',      words: ['Cadillac'], format: '\\d{6}', ids: 10 },
+  { name: 'Chevrolet',     words: ['Chevrolet', 'Chevy'], format: '\\d{6}', ids: 10 },
   { name: 'Ferrari',       words: ['Ferrari'] },
-  { name: 'Fiat',          words: ['Fiat'], confirm: true },
-  { name: 'Ford',          words: ['Ford'], ids: 8, confirm: true },
-  { name: 'GMC',           words: ['GMC'] },
-  { name: 'Hyundai',       words: ['Hyundai'], ids: 9 },
+  { name: 'Fiat',          words: ['Fiat'], format: '\\d{5}', confirm: true },
+  { name: 'Ford',          words: ['Ford'], format: '\\d{5}', ids: 8, confirm: true },
+  { name: 'GMC',           words: ['GMC'], format: '\\d{6}', ids: 10 },
+  { name: 'Hyundai',       words: ['Hyundai'], format: '[A-Z]{2}\\d{2}[\\dA-Z]', ids: 9 },
   { name: 'INEOS',         words: ['INEOS'] },
-  { name: 'INFINITI',      words: ['INFINITI'] },
-  { name: 'Jaguar',        words: ['Jaguar'] },
-  { name: 'Kia',           words: ['Kia'], confirm: true },
-  { name: 'Lamborghini',   words: ['Lamborghini'] },
-  { name: 'Land Rover',    words: ['Land Rover'] },
-  { name: 'Lincoln',       words: ['Lincoln'], confirm: true },
+  { name: 'INFINITI',      words: ['INFINITI'], format: '7\\d{4}' },
+  { name: 'Jaguar',        words: ['Jaguar'], format: 'J\\d{4}' },
+  { name: 'Kia',           words: ['Kia'], format: '[A-Z]{2}\\d{3}', ids: 12, confirm: true },
+  { name: 'Lamborghini',   words: ['Lamborghini'], format: '\\d{4}' },
+  { name: 'Land Rover',    words: ['Land Rover'], format: 'R\\d{4}' },
+  { name: 'Lincoln',       words: ['Lincoln'], format: '\\d{5}', confirm: true },
   { name: 'Lotus',         words: ['Lotus'], confirm: true },
   { name: 'Lucid',         words: ['Lucid'], confirm: true },
-  { name: 'Maserati',      words: ['Maserati'] },
-  { name: 'Mazda',         words: ['Mazda'] },
+  { name: 'Maserati',      words: ['Maserati'], format: '\\d{4}' },
+  { name: 'Mazda',         words: ['Mazda'], format: '\\d{5}', ids: 11 },
   { name: 'McLaren',       words: ['McLaren'] },
-  { name: 'Mercedes-Benz', words: ['Mercedes-Benz', 'Mercedes'] },
-  { name: 'MINI',          words: ['MINI'], confirm: true },
-  { name: 'Mitsubishi',    words: ['Mitsubishi'] },
-  { name: 'Nissan',        words: ['Nissan'] },
-  { name: 'Polestar',      words: ['Polestar'] },
-  { name: 'Porsche',       words: ['Porsche'] },
+  { name: 'Mercedes-Benz', words: ['Mercedes-Benz', 'Mercedes'], format: '\\d{5}' },
+  { name: 'MINI',          words: ['MINI'], format: '\\d{5}', confirm: true },
+  { name: 'Mitsubishi',    words: ['Mitsubishi'], format: '\\d{5}' },
+  { name: 'Nissan',        words: ['Nissan'], format: '\\d{4}', ids: 14 },
+  { name: 'Polestar',      words: ['Polestar'], format: '\\d[A-Z]{2}\\d{4}' },
+  { name: 'Porsche',       words: ['Porsche'], format: '45\\d{5}' },
   { name: 'Rivian',        words: ['Rivian'] },
-  { name: 'Rolls-Royce',   words: ['Rolls-Royce', 'Rolls Royce'] },
-  { name: 'Subaru',        words: ['Subaru'] },
+  { name: 'Rolls-Royce',   words: ['Rolls-Royce', 'Rolls Royce'], format: '\\d{5}' },
+  { name: 'Subaru',        words: ['Subaru'], format: '\\d{6}', ids: 15 },
   { name: 'Tesla',         words: ['Tesla'], confirm: true },
   { name: 'VinFast',       words: ['VinFast'] },
-  { name: 'Volkswagen',    words: ['Volkswagen', 'VW'] },
-  { name: 'Volvo',         words: ['Volvo'] }
+  { name: 'Volkswagen',    words: ['Volkswagen', 'VW'], format: '4\\d{5}', ids: 13 },
+  { name: 'Volvo',         words: ['Volvo'], format: '\\d{4}' }
 ];
 
 // Returns the brands the store sells. The domain decides when it names any, because a page title can name
@@ -1296,6 +1298,9 @@ function findOemBrands() {
   return found.filter((brand, i) => found.findIndex(({ name }) => name === brand.name) === i);
 }
 
+// For brands without a known format: 3 to 8 letters and numbers, at least one of them a number
+const ANY_OEM_ID = '(?=[A-Z]*\\d)[A-Z\\d]{3,8}';
+
 // Looks up one brand's OEM ID for the provider: { status, id }
 //   found · blank (the field is there but empty) · missing (no field) · noProvider (no rule for this provider) · noRules
 function readOemId(brand, provider, source) {
@@ -1308,8 +1313,11 @@ function readOemId(brand, provider, source) {
     const meta = document.querySelector(`meta[name="${suffix}"]`);
     return meta && meta.content ? { status: 'found', id: meta.content } : { status: 'blank' };
   }
-  const match = source.match(new RegExp(prefix + '(.*?)' + suffix));
-  if (!match) return { status: 'missing' };
+  // The same field name can also hold something else, so a value in the brand's format goes first
+  const matches = [...source.matchAll(new RegExp(prefix + '(.*?)' + suffix, 'g'))];
+  if (matches.length === 0) return { status: 'missing' };
+  const format = new RegExp('^(?:' + (brand.format || ANY_OEM_ID) + ')$');
+  const match = matches.find(([, value]) => format.test(value)) || matches[0];
   return match[1] ? { status: 'found', id: match[1] } : { status: 'blank' };
 }
 
@@ -1367,7 +1375,8 @@ const OEMArray = [
   // Toyota 6
   [
     ['DEALER INSPIRE', '"dealerCode":"', '"'],
-    ['DEALER.COM', '"toyota":"', '"']
+    ['DEALER.COM', '"toyota":"', '"'],
+    ['DEALER ON', '"dealerCd":"', '"']
   ],
   // Lexus 7
   [
@@ -1379,11 +1388,37 @@ const OEMArray = [
   ],
   // Hyundai 9
   [
-    ['DEALER E PROCESS', 'oem_code: "', '"']
+    ['DEALER E PROCESS', 'oem_code: "', '"'],
+    ['DEALER.COM', '"hyundai":"', '"']
   ],
-  // Chevrolet 10
+  // GM 10 — a store has one ID for all its GM brands
   [
-    ['DEALER INSPIRE', '"oemDealerID":"', '"']
+    ['DEALER INSPIRE', '"oemDealerID":"', '"'],
+    ['DEALER.COM', '"gm":"', '"']
+  ],
+  // Mazda 11
+  [
+    ['DEALER.COM', '"mazda":"', '"']
+  ],
+  // Kia 12
+  [
+    ['DEALER.COM', '"kia":"', '"']
+  ],
+  // Volkswagen 13
+  [
+    ['DEALER.COM', '"vw":"', '"']
+  ],
+  // Nissan 14
+  [
+    ['DEALER.COM', '"nissanoem":"', '"']
+  ],
+  // Subaru 15
+  [
+    ['DEALER.COM', '"soa":"', '"']
+  ],
+  // BMW 16
+  [
+    ['DEALER.COM', '"bmw":"', '"']
   ]
 ];
 

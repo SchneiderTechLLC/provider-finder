@@ -76,7 +76,7 @@ Sites checked, December 2026: Dealer.com — surpriseford, camelbackford, audino
 
 AMSI stores never name the group, but all load files from `web-assets.net`, the server of its ad agency ("aag" in the file names). Checked December 2026: audinaples, naplesacura, lexusofmelbourne, toyotaofdenton (Dealer E Process) and ftmyersjaguar (Dealer Inspire) have it; sanpedrocdjr and downeyhyundai, not AMSI, don't.
 
-**OEM detection** — `oemBrands` holds every brand in Codetron's OEM list (`OEM_OPTIONS`). `findOemBrands` takes the brands named in the site's domain; if there are none, the brands named in the page title. The rest of the address is ignored, because a used-car search page names other brands. Names that are also part of towns or ordinary words (`confirm`) count in the domain only when the title names the brand too. `readOemId` then looks up each brand's rule for the provider in `OEMArray`; brands without an `ids` row show "no OEM ID lookup yet". Brands with the same outcome share a row, because some providers publish one code for the whole store. `DOMSearch` rules read a meta tag. `NA` means the provider does not use OEM IDs.
+**OEM detection** — `oemBrands` holds every brand in Codetron's OEM list (`OEM_OPTIONS`). `findOemBrands` takes the brands named in the site's domain; if there are none, the brands named in the page title. The rest of the address is ignored, because a used-car search page names other brands. Names that are also part of towns or ordinary words (`confirm`) count in the domain only when the title names the brand too. `readOemId` then looks up each brand's rule for the provider in `OEMArray`; brands without an `ids` row show "no OEM ID lookup yet". Brands with the same outcome share a row, because some providers publish one code for the whole store. `DOMSearch` rules read a meta tag. `NA` means the provider does not use OEM IDs. Each brand's `format` comes from the full account list (29,716 IDs, December 2026; the list itself is company data and stays out of this repo). When a rule's field appears more than once, the value in the brand's format is used. Dealer.com keeps the ID in a field named after the brand. The Dealer.com and DealerOn rules added in December 2026 were each matched to the account list at two stores, except Chevrolet, Buick and GMC on Dealer.com, which rest on fredbeanschevrolet and fredbeanscadillac together.
 
 **KBB product detection** — Scans iframes and web components. Only one iframed product is expected per page, so the iframe loop `break`s on first match. ICO web component (`interactive-banner-hydrator`) uses `dealer-id`, `cobranding-group-id` or `group-id` (first one present, read by `readIcoId`). Duplicate keys between iframe and web component installs are detected and flagged as warnings; clipboard writes deduplicate them.
 
@@ -142,7 +142,13 @@ Web component installs:
 7 — Lexus
 8 — Ford
 9 — Hyundai
-10 — Chevrolet
+10 — GM (Chevrolet, Buick, GMC, Cadillac)
+11 — Mazda
+12 — Kia
+13 — Volkswagen
+14 — Nissan
+15 — Subaru
+16 — BMW
 ```
 
 ---
