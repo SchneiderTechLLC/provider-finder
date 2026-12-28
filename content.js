@@ -1019,6 +1019,13 @@ const providerlist = [
   ['FordDirect', 'FORD DIRECT']
 ];
 
+// Every identifier of a provider counts toward one score. Joined into one pattern when used,
+// so text that fits two of them (teamvelocity, teamvelocityportal) counts once.
+const patternsByProvider = new Map();
+for (const [pattern, name] of providerlist) {
+  patternsByProvider.set(name, [...(patternsByProvider.get(name) || []), pattern]);
+}
+
 const dealerlist = [
   ['lithia\\.com', 'a Lithia'],
   ['a sonic automotive', 'a Sonic Automotive'],
@@ -1159,9 +1166,9 @@ async function runScan() {
 
   // Cycle through providers — highest match count wins
   let highScore = 0;
-  for (const [pattern, name] of providerlist) {
-    if (isFordDirect && pattern === 'FordDirect') continue;
-    const matches = searchBody.match(new RegExp(pattern, 'gi'));
+  for (const [name, patterns] of patternsByProvider) {
+    if (isFordDirect && name === 'FORD DIRECT') continue;
+    const matches = searchBody.match(new RegExp(patterns.join('|'), 'gi'));
     if (matches) {
       results.possibleProviders.push({ name, count: matches.length });
       if (matches.length > highScore) {
