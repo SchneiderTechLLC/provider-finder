@@ -22,10 +22,19 @@ const styles = `
     box-sizing: border-box;
   }
 
+  /* Keeps the page's own styles out. The rules below start with an ID as well, or this would cancel them too */
   #pf-panel *, #pf-tab * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-shadow: none;
+    float: none;
   }
 
   #pf-panel {
@@ -34,6 +43,7 @@ const styles = `
     right: 0;
     width: 320px;
     height: 100vh;
+    color: #ffffff;
     background: #0a0f1a;
     border-left: 1px solid rgba(0, 122, 204, 0.3);
     box-shadow: -8px 0 40px rgba(0, 0, 0, 0.6);
@@ -87,7 +97,7 @@ const styles = `
   #pf-subtitle {
     font-size: 10px;
     font-weight: 600;
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.75);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     line-height: 1;
@@ -97,7 +107,7 @@ const styles = `
   #pf-close {
     background: none;
     border: none;
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.75);
     font-size: 20px;
     cursor: pointer;
     line-height: 1;
@@ -118,7 +128,7 @@ const styles = `
     justify-content: center;
     flex: 1;
     gap: 16px;
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.75);
     font-size: 13px;
     letter-spacing: 0.05em;
   }
@@ -160,14 +170,15 @@ const styles = `
   }
 
   /* Section */
-  .pf-section {
+  #pf-panel .pf-section {
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.07);
     border-radius: 6px;
     overflow: hidden;
+    flex-shrink: 0;
   }
 
-  .pf-section-header {
+  #pf-panel .pf-section-header {
     font-family: 'Barlow', sans-serif;
     font-size: 10px;
     font-weight: 700;
@@ -180,7 +191,7 @@ const styles = `
   }
 
   /* Row */
-  .pf-row {
+  #pf-panel .pf-row {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -189,25 +200,25 @@ const styles = `
     gap: 8px;
   }
 
-  .pf-row:last-child {
+  #pf-panel .pf-row:last-child {
     border-bottom: none;
   }
 
-  .pf-row-content {
+  #pf-panel .pf-row-content {
     flex: 1;
     min-width: 0;
   }
 
-  .pf-row-label {
+  #pf-panel .pf-row-label {
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.6);
+    color: rgba(255,255,255,0.75);
     margin-bottom: 3px;
   }
 
-  .pf-row-value {
+  #pf-panel .pf-row-value {
     font-size: 13px;
     font-weight: 600;
     color: #ffffff;
@@ -215,18 +226,34 @@ const styles = `
     line-height: 1.3;
   }
 
-  .pf-row-value.warning {
+  #pf-panel .pf-row-value.warning {
     color: #f5a623;
   }
 
-  .pf-row-value.muted {
-    color: rgba(255,255,255,0.35);
+  #pf-panel .pf-row-value.muted {
+    color: rgba(255,255,255,0.65);
     font-weight: 400;
     font-style: italic;
   }
 
+  #pf-panel .pf-row-label.confirmed {
+    color: #4cd97b;
+  }
+
+  #pf-panel .pf-row-label.unsure {
+    color: #f5a623;
+  }
+
+  #pf-panel .pf-proof {
+    font-size: 11px;
+    line-height: 1.4;
+    color: rgba(255,255,255,0.7);
+    overflow-wrap: anywhere;
+    margin-top: 4px;
+  }
+
   /* Copy button */
-  .pf-copy-btn {
+  #pf-panel .pf-copy-btn {
     background: rgba(0, 122, 204, 0.15);
     border: 1px solid rgba(0, 122, 204, 0.3);
     color: #7ec8f7;
@@ -244,21 +271,21 @@ const styles = `
     margin-top: 1px;
   }
 
-  .pf-copy-btn:hover {
+  #pf-panel .pf-copy-btn:hover {
     background: rgba(0, 122, 204, 0.3);
     border-color: rgba(0, 122, 204, 0.6);
     color: #ffffff;
   }
 
-  .pf-copy-btn.copied {
+  #pf-panel .pf-copy-btn.copied {
     background: rgba(0, 180, 100, 0.2);
     border-color: rgba(0, 180, 100, 0.4);
     color: #4cd97b;
   }
 
   /* Warnings / alerts */
-  .pf-alert {
-    margin: 0 12px 8px;
+  #pf-panel .pf-alert {
+    margin: 8px 12px 10px;
     padding: 8px 10px;
     border-radius: 5px;
     font-size: 11px;
@@ -270,30 +297,30 @@ const styles = `
     align-items: flex-start;
   }
 
-  .pf-alert.warn {
+  #pf-panel .pf-alert.warn {
     background: rgba(245, 166, 35, 0.1);
     border: 1px solid rgba(245, 166, 35, 0.3);
     color: #f5a623;
   }
 
-  .pf-alert.error {
+  #pf-panel .pf-alert.error {
     background: rgba(220, 60, 60, 0.1);
     border: 1px solid rgba(220, 60, 60, 0.3);
     color: #f07070;
   }
 
-  .pf-alert.info {
+  #pf-panel .pf-alert.info {
     background: rgba(0, 122, 204, 0.1);
     border: 1px solid rgba(0, 122, 204, 0.3);
     color: #7ec8f7;
   }
 
   /* Possible providers list */
-  .pf-providers-list {
+  #pf-panel .pf-providers-list {
     padding: 6px 12px 10px;
   }
 
-  .pf-provider-item {
+  #pf-panel .pf-provider-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -302,22 +329,22 @@ const styles = `
     font-size: 11px;
   }
 
-  .pf-provider-item:last-child {
+  #pf-panel .pf-provider-item:last-child {
     border-bottom: none;
   }
 
-  .pf-provider-item-name {
-    color: rgba(255,255,255,0.6);
+  #pf-panel .pf-provider-item-name {
+    color: rgba(255,255,255,0.75);
     font-weight: 600;
   }
 
-  .pf-provider-item-name.top {
+  #pf-panel .pf-provider-item-name.top {
     color: #ffffff;
   }
 
-  .pf-provider-item-count {
+  #pf-panel .pf-provider-item-count {
     font-size: 10px;
-    color: rgba(255,255,255,0.3);
+    color: rgba(255,255,255,0.75);
     font-weight: 600;
     background: rgba(255,255,255,0.06);
     padding: 1px 6px;
@@ -426,7 +453,7 @@ const styles = `
   #pf-settings-back {
     background: none;
     border: none;
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.75);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -452,7 +479,7 @@ const styles = `
     gap: 8px;
   }
 
-  .pf-settings-label {
+  #pf-panel .pf-settings-label {
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -461,7 +488,7 @@ const styles = `
     padding: 4px 0 2px;
   }
 
-  .pf-setting-row {
+  #pf-panel .pf-setting-row {
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.07);
     border-radius: 6px;
@@ -474,45 +501,45 @@ const styles = `
     transition: background 0.15s, border-color 0.15s;
   }
 
-  .pf-setting-row:hover {
+  #pf-panel .pf-setting-row:hover {
     background: rgba(255,255,255,0.05);
     border-color: rgba(0,122,204,0.3);
   }
 
-  .pf-setting-text {
+  #pf-panel .pf-setting-text {
     flex: 1;
   }
 
-  .pf-setting-title {
+  #pf-panel .pf-setting-title {
     font-size: 13px;
     font-weight: 600;
     color: #ffffff;
     line-height: 1.3;
   }
 
-  .pf-setting-desc {
+  #pf-panel .pf-setting-desc {
     font-size: 11px;
-    color: rgba(255,255,255,0.4);
+    color: rgba(255,255,255,0.7);
     margin-top: 3px;
     line-height: 1.4;
   }
 
   /* Toggle switch */
-  .pf-toggle {
+  #pf-panel .pf-toggle {
     position: relative;
     width: 36px;
     height: 20px;
     flex-shrink: 0;
   }
 
-  .pf-toggle input {
+  #pf-panel .pf-toggle input {
     opacity: 0;
     width: 0;
     height: 0;
     position: absolute;
   }
 
-  .pf-toggle-track {
+  #pf-panel .pf-toggle-track {
     position: absolute;
     inset: 0;
     background: rgba(255,255,255,0.1);
@@ -522,7 +549,7 @@ const styles = `
     cursor: pointer;
   }
 
-  .pf-toggle-track::after {
+  #pf-panel .pf-toggle-track::after {
     content: '';
     position: absolute;
     top: 2px;
@@ -534,12 +561,12 @@ const styles = `
     transition: transform 0.2s, background 0.2s;
   }
 
-  .pf-toggle input:checked + .pf-toggle-track {
+  #pf-panel .pf-toggle input:checked + .pf-toggle-track {
     background: rgba(0, 122, 204, 0.5);
     border-color: rgba(0, 122, 204, 0.7);
   }
 
-  .pf-toggle input:checked + .pf-toggle-track::after {
+  #pf-panel .pf-toggle input:checked + .pf-toggle-track::after {
     transform: translateX(16px);
     background: #7ec8f7;
   }
@@ -548,7 +575,7 @@ const styles = `
   #pf-gear {
     background: none;
     border: none;
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.75);
     font-size: 16px;
     cursor: pointer;
     line-height: 1;
@@ -776,11 +803,16 @@ function renderResults(data) {
   const providerSection = makeSection('Website Provider');
 
   if (data.provider) {
-    providerSection.appendChild(makeRow(
-      data.proof ? 'Confirmed Provider' : 'Best Guess — Not Sure', data.provider, data.provider, !data.proof
-    ));
+    const row = makeRow(
+      data.proof ? '✓ Confirmed Provider' : 'Best Guess — Not Sure', data.provider, data.provider, !data.proof
+    );
+    row.querySelector('.pf-row-label').classList.add(data.proof ? 'confirmed' : 'unsure');
+    providerSection.appendChild(row);
     if (data.proof) {
-      providerSection.appendChild(makeAlert('This site loads ' + data.proof, 'info'));
+      const proof = document.createElement('div');
+      proof.className = 'pf-proof';
+      proof.textContent = 'Site loads ' + data.proof;
+      row.querySelector('.pf-row-content').appendChild(proof);
     } else if (data.conflict) {
       providerSection.appendChild(makeAlert('More than one provider\'s files are on this page. Check before using.', 'warn'));
     } else {
