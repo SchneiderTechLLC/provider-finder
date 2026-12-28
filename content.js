@@ -1101,6 +1101,13 @@ function readParam(src, name) {
   return match ? match[1] : '';
 }
 
+// Reads the dealer or group ID from an ICO web component. Codetron writes group installs as cobranding-group-id.
+function readIcoId(el) {
+  const svoc = el.getAttribute('dealer-id');
+  if (svoc) return { key: svoc, label: 'SVOC' };
+  return { key: el.getAttribute('cobranding-group-id') || el.getAttribute('group-id') || '', label: 'Group ID' };
+}
+
 const NO_KEY_WARNING = 'KBB product found, but its key could not be read from the iframe address.';
 
 async function runScan() {
@@ -1240,9 +1247,8 @@ async function runScan() {
   // KBB product detection — web components
   const icoElements = document.getElementsByTagName('interactive-banner-hydrator');
   if (icoElements.length > 0) {
-    const el = icoElements[0];
-    const key = el.getAttribute('dealer-id') || el.getAttribute('group-id') || '';
-    const type = el.getAttribute('dealer-id') ? 'ICO (web component) — SVOC' : 'ICO (web component) — Group ID';
+    const { key, label } = readIcoId(icoElements[0]);
+    const type = 'ICO (web component) — ' + label;
     // Only add if key differs from any iframe ICO already captured (duplicate install)
     const alreadyCaptured = results.kbbProducts.some(p => p.key === key);
     results.kbbProducts.push({ type, key, warning: alreadyCaptured ? 'Also detected as iframe install — may be a duplicate.' : null });
@@ -1254,12 +1260,12 @@ async function runScan() {
 // provider-controlled and not reliable as an anchor.
 const icoSuperElements = document.getElementsByTagName('ico-funnel-component-hydrator');
 if (icoSuperElements.length > 0) {
-  const key = icoSuperElements[0].getAttribute('dealer-id') || '';
+  const { key, label } = readIcoId(icoSuperElements[0]);
   // A super-component install should be the only install on the page,
   // so any prior detection at all is a misconfiguration — not just a key collision.
   const hasOtherInstall = results.kbbProducts.length > 0;
   results.kbbProducts.push({
-    type: 'ICO (super-component) — SVOC',
+    type: 'ICO (super-component) — ' + label,
     key,
     warning: hasOtherInstall ? 'Another ICO install was also detected. Super-component should be the only install on the page.' : null
   });
