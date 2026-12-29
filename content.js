@@ -244,6 +244,15 @@ const styles = `
     color: #f5a623;
   }
 
+  #pf-panel .pf-banner-line {
+    line-height: 1.5;
+  }
+
+  #pf-panel .pf-banner-line.muted {
+    color: rgba(255,255,255,0.6);
+    font-weight: 400;
+  }
+
   #pf-panel .pf-guess-source {
     font-size: 11px;
     line-height: 1.4;
@@ -837,6 +846,60 @@ function makeSection(title) {
   return section;
 }
 
+// A quiet line of text inside a section
+function makeNote(text) {
+  const row = document.createElement('div');
+  row.className = 'pf-row';
+  const value = document.createElement('div');
+  value.className = 'pf-row-value muted';
+  value.textContent = text;
+  row.appendChild(value);
+  return row;
+}
+
+// One row listing what is on each page type
+function makeBannerRow(label, banners) {
+  const row = makeRow(label, '', '');
+  const value = row.querySelector('.pf-row-value');
+  for (const { page, value: where } of banners) {
+    const line = document.createElement('div');
+    line.className = 'pf-banner-line' + (where ? '' : ' muted');
+    line.textContent = page + ': ' + (where || 'none');
+    value.appendChild(line);
+  }
+  return row;
+}
+
+function makeSuperComponentSection({ status, files }) {
+  const section = makeSection('SuperComponent (whole site)');
+  if (status === 'none') section.appendChild(makeNote('Not turned on for this site'));
+  if (status === 'unknown') section.appendChild(makeNote('Could not read this site\'s add-on list'));
+  if (status === 'on' && files.length === 0) {
+    section.appendChild(makeAlert('Turned on for this site, but it doesn\'t name a settings file.', 'warn'));
+  }
+  for (const file of files) {
+    if (file.unreadable) {
+      const alert = makeAlert('Turned on for this site, but its settings file could not be read: ', 'warn');
+      alert.lastElementChild.append(file.name);
+      section.appendChild(alert);
+      continue;
+    }
+    section.appendChild(file.key
+      ? makeRow('ICO — ' + file.label, file.key, file.key)
+      : makeAlert('The settings file has no dealer or group ID.', 'warn'));
+    section.appendChild(makeRow('Theme', file.theme || 'KBB (default)', ''));
+    if (file.bannerOn) section.appendChild(makeBannerRow('ICO banners', file.banners));
+    else section.appendChild(makeNote('ICO banners are turned off'));
+    if (!file.componentOn) section.appendChild(makeNote('Landing page SuperComponent is turned off'));
+    if (file.tia) {
+      section.appendChild(makeRow('TIA — API key', file.tia.key, file.tia.key));
+      section.appendChild(makeBannerRow('TIA banners', file.tia.banners));
+    }
+    section.appendChild(makeRow('Settings file', file.name, ''));
+  }
+  return section;
+}
+
 // Render results into panel
 function renderResults(data) {
   const resultsEl = document.getElementById('pf-results');
@@ -1014,6 +1077,8 @@ function renderResults(data) {
 
   resultsEl.appendChild(kbbSection);
 
+  if (data.superComponent) resultsEl.appendChild(makeSuperComponentSection(data.superComponent));
+
   // Show results, hide spinner
   scanningEl.style.display = 'none';
   resultsEl.style.display = 'flex';
@@ -1042,6 +1107,7 @@ document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => 
   document.getElementById('pf-footer').style.display = 'none';
   expandPanel();
   copiedValues.clear();
+  superComponentLoad = null;
   await scanAndRender();
 });
 
@@ -1505,11 +1571,77 @@ function readParam(src, name) {
   return match ? match[1] : '';
 }
 
-// Reads the dealer or group ID from an ICO web component. Codetron writes group installs as cobranding-group-id.
-function readIcoId(el) {
-  const svoc = el.getAttribute('dealer-id');
+// Reads the dealer or group ID of an ICO install. Codetron writes group installs as cobranding-group-id.
+// get: returns the value stored under a name, from a web component's attributes or from a settings file
+function readIcoId(get) {
+  const svoc = get('dealer-id');
   if (svoc) return { key: svoc, label: 'SVOC' };
-  return { key: el.getAttribute('cobranding-group-id') || el.getAttribute('group-id') || '', label: 'Group ID' };
+  return { key: get('cobranding-group-id') || get('group-id') || '', label: 'Group ID' };
+}
+
+// ── Dealer.com SuperComponent report ──
+// Every Dealer.com site lists its add-ons at DDC_SERVICES. The SuperComponent entry names a settings file, and that
+// file holds what is really installed, so this works from any page of the site. The file's name is usually the
+// dealer ID plus S, but the ID is read from inside it, because the name can be anything.
+const DDC_SERVICES = '/api/ipp/config/services';
+const SUPER_COMPONENT_FILES = 'https://webfiles.ico.app.coxautoinc.com/ddcconfig/';
+
+async function fetchJson(address) {
+  const response = await fetch(address, { signal: AbortSignal.timeout(3000) });
+  if (!response.ok) throw new Error(response.status);
+  return response.json();
+}
+
+// { status: 'none' } not turned on · { status: 'unknown' } the add-on list could not be read
+// { status: 'on', files: [{ name, settings }] } settings is null when the file could not be read
+async function loadSuperComponent() {
+  let entry;
+  try {
+    entry = (await fetchJson(DDC_SERVICES))['kbb-product-integration'];
+  } catch {
+    return { status: 'unknown', files: [] };
+  }
+  if (!entry) return { status: 'none', files: [] };
+  const names = new Set([entry, ...(entry.configurations || [])].map(({ fields }) => fields && fields.id).filter(Boolean));
+  const files = await Promise.all([...names].map(async name => ({
+    name: name + '.json',
+    settings: await fetchJson(SUPER_COMPONENT_FILES + encodeURIComponent(name) + '.json').catch(() => null)
+  })));
+  return { status: 'on', files };
+}
+
+// Loaded once per panel. The rescans while the page loads reuse it; the Rescan button loads it again.
+let superComponentLoad = null;
+
+// The parts of a settings file the panel shows
+function readSuperComponent({ name, settings }) {
+  if (!settings) return { name, unreadable: true };
+  const component = settings['super-component'] || {};
+  const banner = settings['interactive-banner'] || {};
+  const tia = settings.tia || {};
+  const { key, label } = readIcoId(field => component[field] || banner[field]);
+  return {
+    name, key, label,
+    theme: component.theme || banner.theme || '',
+    componentOn: isOn(component),
+    bannerOn: isOn(banner),
+    banners: readBanners(banner),
+    tia: isOn(tia) ? { key: tia.externalApiKey || '', banners: readBanners(tia) } : null
+  };
+}
+
+const isOn = section => section.isEnabled === true || section.isEnabled === 'true';
+
+// Where the banners are: [{ page, value }]
+function readBanners({ renderedSections, excludePages }) {
+  return [['Homepage', 'indexPage'], ['SRP', 'searchPage'], ['VDP', 'detailPage']].map(([page, field]) => {
+    const places = [].concat((renderedSections || {})[field] || []);
+    if (places.length === 0) return { page, value: '' };
+    // Codetron writes e.g. INVENTORY_LISTING_DEFAULT_AUTO_NEW and ..._NEW_LEGACY_GRID, which both mean New
+    const excluded = new Set([].concat((excludePages || {})[field] || [])
+      .map(type => /NEW/i.test(type) ? 'New' : /USED/i.test(type) ? 'Used' : type));
+    return { page, value: places.join(', ').replace(/-/g, ' ') + (excluded.size ? ' (not on ' + [...excluded].join(' or ') + ')' : '') };
+  });
 }
 
 const NO_KEY_WARNING = 'KBB product found, but its key could not be read from the iframe address.';
@@ -1525,6 +1657,7 @@ async function runScan() {
     oemEnabled: false,
     oems: [],         // [{ status, id, guesses, brands }], see readOemId and guessOemId. guesses is null when not looked for
     kbbProducts: [],
+    superComponent: null,  // Dealer.com only: { status, files } with each file read by readSuperComponent
     copyFailed: false,
     guessNotCopied: false  // auto-copy is on, but the provider is only a guess
   };
@@ -1632,7 +1765,7 @@ async function runScan() {
   // KBB product detection — web components
   const icoElements = document.getElementsByTagName('interactive-banner-hydrator');
   if (icoElements.length > 0) {
-    const { key, label } = readIcoId(icoElements[0]);
+    const { key, label } = readIcoId(name => icoElements[0].getAttribute(name));
     const type = 'ICO (web component) — ' + label;
     // Only add if key differs from any iframe ICO already captured (duplicate install)
     const alreadyCaptured = results.kbbProducts.some(p => p.key === key);
@@ -1645,7 +1778,7 @@ async function runScan() {
 // provider-controlled and not reliable as an anchor.
 const icoSuperElements = document.getElementsByTagName('ico-funnel-component-hydrator');
 if (icoSuperElements.length > 0) {
-  const { key, label } = readIcoId(icoSuperElements[0]);
+  const { key, label } = readIcoId(name => icoSuperElements[0].getAttribute(name));
   // A super-component install should be the only install on the page,
   // so any prior detection at all is a misconfiguration — not just a key collision.
   const hasOtherInstall = results.kbbProducts.length > 0;
@@ -1665,6 +1798,12 @@ if (icoSuperElements.length > 0) {
     results.kbbProducts.push({ type: 'TIA (web component)', key, warning: alreadyCaptured ? 'Also detected as iframe install — may be a duplicate.' : null });
   }
 
+  if (results.provider === 'DEALER.COM') {
+    superComponentLoad = superComponentLoad || loadSuperComponent();
+    const { status, files } = await superComponentLoad;
+    results.superComponent = { status, files: files.map(readSuperComponent) };
+  }
+
   // Auto-copy to clipboard if enabled, in order: OEM ID → provider → KBB product keys
   const { copycheck } = await new Promise(resolve =>
     chrome.storage.sync.get('copycheck', resolve)
@@ -1673,7 +1812,8 @@ if (icoSuperElements.length > 0) {
     results.guessNotCopied = !!results.provider && !results.proven;
     // Chrome refuses to copy on http pages, or when the page isn't focused. The results still have to show.
     try {
-      const values = [...results.oems.map(oem => oem.id), results.proven ? results.provider : '', ...results.kbbProducts.map(p => p.key)];
+      const values = [...results.oems.map(oem => oem.id), results.proven ? results.provider : '', ...results.kbbProducts.map(p => p.key),
+        ...(results.superComponent ? results.superComponent.files.map(file => file.key) : [])];
       for (const value of values) {
         if (value && !copiedValues.has(value)) {
           await navigator.clipboard.writeText(value);
