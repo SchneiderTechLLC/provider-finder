@@ -12,29 +12,30 @@ body {
 </head>
 <body>
 <h1>Provider Finder Change Log</h1>
-<h3>Next release</h3>
+<h3>0.0.2.02</h3>
 <ul>
-  <li>Confirms the provider from the files its sites load, for 12 providers: Dealer.com, Dealer Inspire, DealerOn, Dealer Alchemist, Dealer E Process, Fox Dealer, SpaceAuto, Team Velocity, Jazel, Carbase, oADD and Overfuel.</li>
+  <li>Whole-site KBB report on Dealer.com, from any page: SuperComponent, legacy ICO, TIA and other KBB add-ons, with their IDs, theme and which pages the banners are on. The SuperComponent and Legacy ICO titles open their landing pages.</li>
+  <li>Warns when SuperComponent and legacy ICO are both turned on, or when the landing page is missing or redirects.</li>
+  <li>Providers are now marked "Confirmed Provider" or "Best Guess — Not Sure". Confirmed means the site loads that provider's own files. Works for 12 providers: Dealer.com, Dealer Inspire, DealerOn, Dealer Alchemist, Dealer E Process, Fox Dealer, SpaceAuto, Team Velocity, Jazel, Carbase, oADD and Overfuel.</li>
+  <li>A best guess provider is no longer copied automatically.</li>
+  <li>Providers with several identifiers get one combined score.</li>
   <li>Added Dealer Alchemist, which replaces Dealer Venom (same company).</li>
-  <li>Special dealer alerts now cover 22 groups, and go by the site's address, title and links instead of any mention of the name. Every match is shown.</li>
-  <li>The special dealer alerts setting now works and starts on. Each alert has a "Turn off dealer alerts" button.</li>
-  <li>AutoNation, Fox Motors, Fred Beans, Hertz, Holman, Jeff Wyler, Ken Ganley, MileOne and Penske alerts show on Dealer.com sites only.</li>
-  <li>Added OEM ID detection for BMW, Ford, GM brands, Hyundai, Kia, Mazda, Nissan, Subaru and Volkswagen on Dealer.com, Audi, Acura and Hyundai on Dealer E Process, GM brands on Dealer Inspire, and Toyota on DealerOn.</li>
+  <li>Added OEM ID detection for BMW, Ford, Chevrolet, Buick, GMC, Cadillac, Hyundai, Kia, Mazda, Nissan, Subaru and Volkswagen on Dealer.com; Chevrolet, Buick, GMC and Cadillac on Dealer Inspire; Audi, Acura and Hyundai on Dealer E Process; and Toyota on DealerOn.</li>
   <li>OEM check recognizes all 48 brands in Codetron's list. Brands with no ID lookup yet say so.</li>
   <li>OEM check looks at the site's domain first, then the page title, so a used-car page no longer changes the brand. Stores with several brands get each one checked.</li>
+  <li>New setting: OEM ID best guess (experimental), off by default. Where there is no confirmed rule, looks for an ID in the brand's format and says where it was found. Never copied automatically.</li>
   <li>OEM section no longer says it is disabled when it is on and no brand was found.</li>
-  <li>New setting: OEM ID best guess (experimental), off by default. Where there is no confirmed rule, looks for an ID in the brand's format and says which field it came from. Never copied automatically.</li>
-  <li>Whole-site KBB report on Dealer.com, from any page: SuperComponent, legacy ICO, TIA and other KBB add-ons, with their IDs, theme and which pages the banners are on. The SuperComponent and Legacy ICO titles open their landing pages.</li>
-  <li>Any other result is marked "Best Guess — Not Sure", and is no longer copied automatically.</li>
-  <li>Providers with several identifiers get one combined score.</li>
+  <li>Special dealer alerts now cover 22 groups, and go by the site's address, title, links and files instead of any mention of the name. Every match is shown.</li>
+  <li>AutoNation, Fox Motors, Fred Beans, Hertz, Holman, Jeff Wyler, Ken Ganley, MileOne and Penske alerts show on Dealer.com sites only.</li>
+  <li>The special dealer alerts setting now works and starts on. Each alert has a "Turn off dealer alerts" button.</li>
   <li>The panel opens as soon as you click and says "Waiting for page to load..." until the page has loaded. A slow ad or tracker holds the scan up for 5 seconds at most; results then update when the page finishes.</li>
-  <li>The toolbar icon shows a moving timer while waiting for the page, even when the page is still blank, and "!" when there is no page to scan yet.</li>
-  <li>Panel spacing restored, faint text made easier to read, long sections no longer cut off, and the site's own styles kept out of the panel.</li>
+  <li>The toolbar icon shows a moving timer while waiting for the page, and "!" when there is no page to scan yet.</li>
   <li>Rescans by itself when KBB products appear up to 10 seconds after the page has loaded.</li>
   <li>Rescan now reads the page as it is, instead of repeating the first scan's provider and OEM ID.</li>
+  <li>Panel is easier to read, long sections are no longer cut off, and the site's own styles stay out of the panel.</li>
+  <li>Group installs now show their ID when the code uses cobranding-group-id.</li>
   <li>Fixed freeze when a KBB iframe address had no key, or had it in an unexpected place.</li>
   <li>Fixed freeze on http sites when "Copy to clipboard" was on. Results now show with a note that the copy was blocked.</li>
-  <li>Group installs now show their ID when the code uses cobranding-group-id (ICO web component and super-component).</li>
 </ul>
 <h3>0.0.2.01</h3>
 <ul>

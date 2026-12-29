@@ -18,7 +18,7 @@ Internal tool, not publicly distributed. Team size is approximately 6 users.
 ---
 
 ## Current Version
-**v0.0.2.01** — last version built for upload. Repo: `SchneiderTechLLC/provider-finder`, `main`
+**v0.0.2.02** — last version built for upload. Repo: `SchneiderTechLLC/provider-finder`, `main`
 
 ---
 
