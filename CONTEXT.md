@@ -18,7 +18,18 @@ Internal tool, not publicly distributed. Team size is approximately 6 users.
 ---
 
 ## Current Version
-**v0.0.2.02** — last version built for upload. Repo: `SchneiderTechLLC/provider-finder`, `main`
+**v0.0.2.02** — uploaded to the Chrome Web Store December 28, 2026; tested by Eric, and the team email has gone out.
+
+---
+
+## How We Work
+- The GitHub repo `SchneiderTechLLC/provider-finder`, branch `main`, is the only source. No copies of the code or this file are kept anywhere else.
+- Before code work, Eric gives his git status, and his local copy must match `origin/main`. All changes go through git; his local folder is for reading only.
+- One logical change per commit, pushed to `main`. Tell Eric the hash and what changed; he runs `git pull` and reloads the extension.
+- Never force-push or rewrite pushed commits. Never delete or rename files without Eric's OK.
+- Update this file whenever how something works changes.
+- Upload zip: leave out `.git`, `.gitignore` and `CONTEXT.md`. List the zip's contents before uploading: the 0.0.2.01 and 0.0.2.02 zips included `CONTEXT.md` by mistake.
+- Test on public dealer pages by reading only. Don't accept cookie banners or get around site checks.
 
 ---
 
@@ -60,9 +71,9 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Page source is captured per scan** — inside `runScan`, so Rescan sees the current page. Rescan empties the panel's results first: the panel is part of the page, and old results would be counted as page text.
 
-**Single storage call** — The settings (`copycheck`, `dealeralerts`, `oemidcheck`, `oemguess`) are fetched in a single `chrome.storage.sync.get` call.
+**Storage calls** — `content.js` reads settings in three places: all four (`copycheck`, `dealeralerts`, `oemidcheck`, `oemguess`) once for the panel's toggles, then `oemidcheck` with `oemguess`, and `copycheck`, on every scan, so a Rescan uses the current settings.
 
-**Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). A provider that is only a best guess is not auto-copied; a note says so. Manual copy buttons in the panel work regardless of the auto-copy setting. Chrome blocks copying on http pages; auto-copy then shows a note and the results still appear.
+**Clipboard ordering** — When auto-copy is enabled, values are written to the clipboard sequentially using `await` to guarantee order: OEM ID → provider name → KBB product keys (deduplicated). A provider that is only a best guess is not auto-copied; a note says so. Manual copy buttons in the panel work regardless of the auto-copy setting. Chrome blocks copying on http pages; auto-copy then shows a note and the results still appear, but the Copy buttons do nothing (see Known Gaps).
 
 **Provider detection** — Two steps, both in `runScan`.
 1. **Proof** (`providerProofs`, `findProof`): stylesheets, scripts or images that only one provider's own sites load, matched by file server or by folder on the dealer's own address. If exactly one provider has proof, it is the answer and mentions are ignored. If two do, the one with more files is shown as "Not Sure".
@@ -72,7 +83,7 @@ Adding a proof: open at least two of the provider's sites and one that isn't the
 
 Sites checked, December 2026: Dealer.com — surpriseford, camelbackford, audinorthscottsdale, audichandler · Dealer Inspire — supershonda, delillo, orielly, mhford · DealerOn — atchinson.net, bellroadtoyota · Dealer E Process — sanpedrocdjr, downeyhyundai · Team Velocity — moonhonda, paragonhonda, claremonttoyota, courtesyacura · Jazel — galpinastonmartin, galpinhonda, autocitycredit · Dealer Alchemist (formerly Dealer Venom) — findlaytoyota, beavertoyotastaugustine · oADD — audidominion, audiontario · Overfuel — steponeautomotive, fishersimports. One site only, confirm with a second: Fox Dealer — glendaleinfiniti · SpaceAuto — mwmotor · Carbase — beadleautogroup.
 
-**Special dealer groups** (`dealerGroups`, `findDealerGroups`) — A group matches on the site's own address, the address of a site it links to, or the page title. Page text counts only for a full company name (Fox Motors Group) or a group's own folder (Victory), because short names turn up in reviews, bios and street names. `dealerCom` groups have instructions for Dealer.com installs only, so the check runs after the provider is known. Stores that carry no sign of their group can't be caught: sarchioneford.com (Ken Ganley) has none.
+**Special dealer groups** (`dealerGroups`, `findDealerGroups`) — A group matches on the site's own address, the address of a site it links to, or the page title. Page text counts only for a full company name (Fox Motors Group) or a group's own folder (Victory), because short names turn up in reviews, bios and street names. `dealerCom` groups have instructions for Dealer.com installs only, so the check runs after the provider is known. Stores that carry no sign of their group can't be caught: sarchioneford.com (Ken Ganley) has none. The alert is drawn only when a provider was found (see Known Gaps).
 
 AMSI stores never name the group, but all load files from `web-assets.net`, the server of its ad agency ("aag" in the file names). Checked December 2026: audinaples, naplesacura, lexusofmelbourne, toyotaofdenton (Dealer E Process) and ftmyersjaguar (Dealer Inspire) have it; sanpedrocdjr and downeyhyundai, not AMSI, don't.
 
@@ -112,8 +123,8 @@ In the files, `renderedSections` says where banners are: `indexPage` = homepage,
 
 ## Known Gaps / Future Work (prioritized)
 1. **Possible providers collapsible** — match counts list currently always visible; should collapse by default
-2. **OEM pattern suggestion engine** — when a known OEM + unknown provider combination is encountered, run a heuristic scan for common OEM ID key names (`dealerID`, `dealer_code`, `oem_code`, etc.) and surface candidate regex patterns in a dev-facing sub-panel for the user to review and optionally hardcode
-3. **Provider confidence indicator** — visual High/Medium/Low label based on spread between top match count and runner-up
+2. **OEM pattern suggestion engine** — partly done: the OEM ID best guess setting finds likely IDs and names their fields. Not built: suggested regex patterns. Original idea: when a known OEM + unknown provider combination is encountered, run a heuristic scan for common OEM ID key names (`dealerID`, `dealer_code`, `oem_code`, etc.) and surface candidate regex patterns in a dev-facing sub-panel for the user to review and optionally hardcode
+3. **Provider confidence indicator** — partly done: results are marked Confirmed or Not Sure. Not built: a visual High/Medium/Low label based on spread between top match count and runner-up
 4. **Scan history** — store last N scans (URL + timestamp + results) in `chrome.storage.local`
 5. **Tab-aware rescanning** — detect URL changes and prompt rescan to prevent stale results
 6. **Export / copy all** — single button to copy a formatted summary to clipboard
@@ -123,6 +134,10 @@ In the files, `renderedSections` says where banners are: `indexPage` = homepage,
 10. **Super-component `offer-code`** — present on the element (`offer-code="w"`), currently unused. No identified use case yet.
 11. **`theme` as an OEM cross-check** — the super-component carries `theme` (e.g. `"honda"`), which overlaps with what OEM detection already infers from title/URL. Potential validation signal or fallback when title/URL detection misses. Not scoped.
 12. **Multi-product pages** — the iframe loop's `break` and the "one install per page" assumption hold today. If a page can ever legitimately carry two iframed products, the loop needs `continue` instead, which changes existing detection behavior and is a deliberate decision, not a cleanup.
+13. **Proof for more providers** — 80 of the 92 providers can still only be a best guess. Fox Dealer, SpaceAuto and Carbase each need a second site checked.
+14. **Copy buttons on http sites** — they do nothing, because Chrome blocks copying there. No fix decided.
+15. **Dealer alert without a provider** — a site in a special group gets no alert when no provider is found. Whether to change this is not decided.
+16. **SuperComponent cases not seen live** — no install with a group ID, an OEM theme or New/Used exceptions has been seen on a live site yet.
 
 ---
 
@@ -167,7 +182,9 @@ Web component installs:
 ## Special Notes
 - The version in `manifest.json` changes only when Eric is ready to upload to the Chrome Web Store. Until then, changes are listed in the changelog under "Next release"; at upload, that heading and the manifest both get the next version number.
 - `dealeralerts` setting shows or hides special dealer alerts, on by default. It replaces `dealercheck`, which was stored as off for everyone but never read; a new name gives everyone the new default. The scan always looks for groups; the panel class `pf-dealer-off` hides the alert, so switching needs no rescan.
-- The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept.
+- The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept. Leave it exactly as it is.
+- Decided: the loose provider identifiers stay (`dominion`, `driverseat`, `dealeractive`, `dealerdirect`, `dealermedia`, `idweb`, `tvm-`).
+- Decided: no TIA key lookup in the flat (single-level) legacy ICO file.
 
 ---
 
