@@ -244,6 +244,17 @@ const styles = `
     color: #f5a623;
   }
 
+  #pf-panel .pf-section-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  #pf-panel .pf-section-link:hover {
+    color: #ffffff;
+  }
+
   #pf-panel .pf-banner-line {
     line-height: 1.5;
   }
@@ -870,26 +881,67 @@ function makeBannerRow(label, banners) {
   return row;
 }
 
-function makeSuperComponentSection({ status, files }) {
-  const section = makeSection('SuperComponent (whole site)');
-  if (status === 'none') section.appendChild(makeNote('Not turned on for this site'));
-  if (status === 'unknown') section.appendChild(makeNote('Could not read this site\'s add-on list'));
-  if (status === 'on' && files.length === 0) {
-    section.appendChild(makeAlert('Turned on for this site, but it doesn\'t name a settings file.', 'warn'));
+// A section whose title opens the install's page on this site
+function makeLinkedSection(title, path) {
+  const section = makeSection('');
+  const link = document.createElement('a');
+  link.className = 'pf-section-link';
+  link.href = path;
+  link.target = '_blank';
+  link.title = 'Open ' + path;
+  link.textContent = title + ' ↗';
+  section.querySelector('.pf-section-header').append(link, ' whole site');
+  return section;
+}
+
+// An alert whose text comes from the site, so it is added as text and not as HTML
+function makeTextAlert(text) {
+  const alert = makeAlert('', 'warn');
+  alert.lastElementChild.textContent = text;
+  return alert;
+}
+
+// The KBB installs turned on for a Dealer.com site: a list of sections
+function makeSiteReport({ status, superComponent, legacy, others }) {
+  const message = status === 'unknown' ? 'Could not read this site\'s add-on list'
+    : !superComponent && !legacy && others.length === 0 ? 'No KBB add-ons turned on for this site' : '';
+  if (message) {
+    const section = makeSection('KBB on the whole site');
+    section.appendChild(makeNote(message));
+    return [section];
   }
+  const sections = [];
+  if (superComponent) {
+    const section = makeSuperComponentSection(superComponent);
+    if (legacy) section.appendChild(makeTextAlert('Legacy ICO is also turned on for this site. SuperComponent should be the only install.'));
+    sections.push(section);
+  }
+  if (legacy) sections.push(makeLegacySection(legacy));
+  if (others.length > 0) {
+    const section = makeSection('Other KBB add-ons (whole site)');
+    for (const { name, keys } of others) {
+      const title = name === 'kbb-trade-in-advisor' ? 'TIA' : name.replace(/^kbb-/, '').replace(/-/g, ' ');
+      if (keys.length === 0) section.appendChild(makeRow(title, 'Turned on', ''));
+      for (const key of keys) section.appendChild(makeRow(title + ' — ' + (/key$/i.test(key.name) ? 'API key' : key.name), key.value, key.value));
+    }
+    sections.push(section);
+  }
+  return sections;
+}
+
+function makeSuperComponentSection({ files, pageProblem }) {
+  const section = makeLinkedSection('SuperComponent', SUPER_COMPONENT_PAGE);
+  if (files.length === 0) section.appendChild(makeTextAlert('Turned on for this site, but it doesn\'t name a settings file.'));
   for (const file of files) {
     if (file.unreadable) {
-      const alert = makeAlert('Turned on for this site, but its settings file could not be read: ', 'warn');
-      alert.lastElementChild.append(file.name);
-      section.appendChild(alert);
+      section.appendChild(makeTextAlert('Turned on for this site, but its settings file could not be read: ' + file.name));
       continue;
     }
     section.appendChild(file.key
       ? makeRow('ICO — ' + file.label, file.key, file.key)
-      : makeAlert('The settings file has no dealer or group ID.', 'warn'));
+      : makeTextAlert('The settings file has no dealer or group ID.'));
     section.appendChild(makeRow('Theme', file.theme || 'KBB (default)', ''));
-    if (file.bannerOn) section.appendChild(makeBannerRow('ICO banners', file.banners));
-    else section.appendChild(makeNote('ICO banners are turned off'));
+    section.appendChild(file.bannerOn ? makeBannerRow('ICO banners', file.banners) : makeNote('ICO banners are turned off'));
     if (!file.componentOn) section.appendChild(makeNote('Landing page SuperComponent is turned off'));
     if (file.tia) {
       section.appendChild(makeRow('TIA — API key', file.tia.key, file.tia.key));
@@ -897,6 +949,29 @@ function makeSuperComponentSection({ status, files }) {
     }
     section.appendChild(makeRow('Settings file', file.name, ''));
   }
+  if (pageProblem) section.appendChild(makeTextAlert(pageProblem));
+  return section;
+}
+
+function makeLegacySection({ installs, pageProblem }) {
+  const section = makeLinkedSection('Legacy ICO', LEGACY_ICO_PAGE);
+  // Both older add-ons are usually on together with the same ID, which is shown once
+  const shown = new Set();
+  for (const { key, label } of installs) {
+    if (key && !shown.has(key)) section.appendChild(makeRow('ICO — ' + label, key, key));
+    shown.add(key);
+  }
+  shown.delete('');
+  if (shown.size === 0) section.appendChild(makeTextAlert('Turned on for this site, but it has no dealer or group ID.'));
+  if (shown.size > 1) section.appendChild(makeTextAlert('This site has more than one legacy ICO ID.'));
+  for (const install of installs) {
+    if (install.unreadable) section.appendChild(makeTextAlert('The banner settings file could not be read: ' + install.name));
+    if (install.theme) section.appendChild(makeRow('Theme', install.theme, ''));
+    if (install.tiaKey) section.appendChild(makeRow('TIA — API key', install.tiaKey, install.tiaKey));
+    for (const { label, banners } of install.bannerSets) section.appendChild(makeBannerRow(label, banners));
+    if (install.name && !install.unreadable) section.appendChild(makeRow('Settings file', install.name, ''));
+  }
+  if (pageProblem) section.appendChild(makeTextAlert(pageProblem));
   return section;
 }
 
@@ -1077,7 +1152,7 @@ function renderResults(data) {
 
   resultsEl.appendChild(kbbSection);
 
-  if (data.superComponent) resultsEl.appendChild(makeSuperComponentSection(data.superComponent));
+  if (data.siteReport) resultsEl.append(...makeSiteReport(data.siteReport));
 
   // Show results, hide spinner
   scanningEl.style.display = 'none';
@@ -1107,7 +1182,7 @@ document.getElementById('pf-rescan-btn').addEventListener('click', async (e) => 
   document.getElementById('pf-footer').style.display = 'none';
   expandPanel();
   copiedValues.clear();
-  superComponentLoad = null;
+  siteReportLoad = null;
   await scanAndRender();
 });
 
@@ -1579,12 +1654,18 @@ function readIcoId(get) {
   return { key: get('cobranding-group-id') || get('group-id') || '', label: 'Group ID' };
 }
 
-// ── Dealer.com SuperComponent report ──
-// Every Dealer.com site lists its add-ons at DDC_SERVICES. The SuperComponent entry names a settings file, and that
-// file holds what is really installed, so this works from any page of the site. The file's name is usually the
-// dealer ID plus S, but the ID is read from inside it, because the name can be anything.
+// ── Dealer.com site report ──
+// Every Dealer.com site lists its add-ons at DDC_SERVICES, so the KBB installs can be read from any page of the site.
+// Some add-ons name a settings file that holds the details. IDs come from inside the file, because its name can be anything.
 const DDC_SERVICES = '/api/ipp/config/services';
-const SUPER_COMPONENT_FILES = 'https://webfiles.ico.app.coxautoinc.com/ddcconfig/';
+const ICO_FILES = 'https://webfiles.ico.app.coxautoinc.com/ddcconfig/';
+const SUPER_COMPONENT_PAGE = '/kbb/super-component.htm';
+const LEGACY_ICO_PAGE = '/kbb/instant-cash-offer.htm';
+
+// The KBB add-ons with their own section. Any other kbb- add-on is listed by name.
+const SUPER_COMPONENT = 'kbb-product-integration';
+const LEGACY_ICO = 'kbb-instant-cash-offer-legacy';                 // landing page iframe and static banners, all set in the add-on list
+const LEGACY_ICO_BANNER = 'kelley-blue-book-instant-cash-offer';    // the same landing page, with banners set in a file
 
 async function fetchJson(address) {
   const response = await fetch(address, { signal: AbortSignal.timeout(3000) });
@@ -1592,36 +1673,76 @@ async function fetchJson(address) {
   return response.json();
 }
 
-// { status: 'none' } not turned on · { status: 'unknown' } the add-on list could not be read
-// { status: 'on', files: [{ name, settings }] } settings is null when the file could not be read
-async function loadSuperComponent() {
-  let entry;
+// '' when the page is there, otherwise what is wrong with it
+async function checkPage(path) {
   try {
-    entry = (await fetchJson(DDC_SERVICES))['kbb-product-integration'];
+    const response = await fetch(path, { method: 'HEAD', signal: AbortSignal.timeout(3000) });
+    if (response.status === 404) return 'The landing page ' + path + ' does not exist on this site.';
+    const { pathname } = new URL(response.url);
+    return response.redirected && pathname !== path ? 'The landing page redirects to ' + pathname + '.' : '';
   } catch {
-    return { status: 'unknown', files: [] };
+    return '';
   }
-  if (!entry) return { status: 'none', files: [] };
-  const names = new Set([entry, ...(entry.configurations || [])].map(({ fields }) => fields && fields.id).filter(Boolean));
-  const files = await Promise.all([...names].map(async name => ({
+}
+
+// One set of settings per time the add-on is configured
+const addOnSettings = entry => entry ? (entry.configurations || [entry]).map(({ fields }) => fields || {}) : [];
+
+// Loads the files a list of add-on settings names: [{ name, settings }], settings null when the file could not be read
+function loadIcoFiles(names) {
+  return Promise.all([...new Set(names.filter(Boolean).map(String))].map(async name => ({
     name: name + '.json',
-    settings: await fetchJson(SUPER_COMPONENT_FILES + encodeURIComponent(name) + '.json').catch(() => null)
+    settings: await fetchJson(ICO_FILES + encodeURIComponent(name) + '.json').catch(() => null)
   })));
-  return { status: 'on', files };
+}
+
+// { status: 'unknown' } the add-on list could not be read
+// { status: 'read', superComponent, legacy, others } superComponent and legacy are null when not turned on
+async function loadSiteReport() {
+  let addOns;
+  try {
+    addOns = await fetchJson(DDC_SERVICES);
+  } catch {
+    return { status: 'unknown' };
+  }
+  const component = addOns[SUPER_COMPONENT];
+  const legacy = addOnSettings(addOns[LEGACY_ICO]);
+  const legacyBanner = addOnSettings(addOns[LEGACY_ICO_BANNER]);
+  const hasLegacy = legacy.length + legacyBanner.length > 0;
+
+  const [componentFiles, componentPage, legacyFiles, legacyPage] = await Promise.all([
+    loadIcoFiles(addOnSettings(component).map(({ id }) => id)),
+    component ? checkPage(SUPER_COMPONENT_PAGE) : '',
+    loadIcoFiles(legacyBanner.map(({ dealerId }) => dealerId)),
+    hasLegacy ? checkPage(LEGACY_ICO_PAGE) : ''
+  ]);
+  return {
+    status: 'read',
+    superComponent: component ? { files: componentFiles.map(readSuperComponent), pageProblem: componentPage } : null,
+    legacy: hasLegacy ? {
+      installs: [...legacy.map(readLegacyIco), ...legacyFiles.map(file =>
+        readLegacyIcoFile(file, legacyBanner.find(({ dealerId }) => dealerId + '.json' === file.name)))],
+      pageProblem: legacyPage
+    } : null,
+    others: Object.keys(addOns)
+      .filter(name => /^kbb-|^kelley-/.test(name) && ![SUPER_COMPONENT, LEGACY_ICO, LEGACY_ICO_BANNER].includes(name))
+      .map(name => ({ name, keys: readAddOnKeys(addOnSettings(addOns[name])) }))
+  };
 }
 
 // Loaded once per panel. The rescans while the page loads reuse it; the Rescan button loads it again.
-let superComponentLoad = null;
+let siteReportLoad = null;
 
-// The parts of a settings file the panel shows
+const isOn = section => section.isEnabled === true || section.isEnabled === 'true';
+
 function readSuperComponent({ name, settings }) {
   if (!settings) return { name, unreadable: true };
   const component = settings['super-component'] || {};
   const banner = settings['interactive-banner'] || {};
   const tia = settings.tia || {};
-  const { key, label } = readIcoId(field => component[field] || banner[field]);
   return {
-    name, key, label,
+    name,
+    ...readIcoId(field => component[field] || banner[field]),
     theme: component.theme || banner.theme || '',
     componentOn: isOn(component),
     bannerOn: isOn(banner),
@@ -1630,18 +1751,66 @@ function readSuperComponent({ name, settings }) {
   };
 }
 
-const isOn = section => section.isEnabled === true || section.isEnabled === 'true';
+// The older install: a static banner on inventory pages unless excluded, never on the homepage.
+// Exclusions are written excludeNew-srp, or excludeNew for SRP and VDP together.
+function readLegacyIco(fields) {
+  const on = name => fields[name] === true || fields[name] === 'true';
+  const banner = (page, type) => {
+    const excluded = ['New', 'Used'].filter(kind => on('exclude' + kind) || on('exclude' + kind + '-' + type));
+    return { page, value: excluded.length === 2 ? '' : 'primary banner' + exclusionText(excluded) };
+  };
+  return {
+    key: fields.dealerId || '', label: 'SVOC',
+    bannerSets: [{ label: 'Static banners', banners: [{ page: 'Homepage', value: '' }, banner('SRP', 'srp'), banner('VDP', 'vdp')] }]
+  };
+}
 
-// Where the banners are: [{ page, value }]
-function readBanners({ renderedSections, excludePages }) {
+// The older install with a file. KBB's script accepts two layouts: everything at the top level (interactive banners),
+// or split into common, interactive, static-banner and tia.
+function readLegacyIcoFile({ name, settings }, addOnFields = {}) {
+  if (!settings) return { name, key: addOnFields.dealerId || '', label: 'SVOC', unreadable: true, bannerSets: [] };
+  const split = settings.common;
+  const main = split ? { ...settings.common, ...settings.interactive } : { ...settings, ...addOnFields };
+  const tia = split && settings.tia;
+  const excluded = ['New', 'Used'].filter(kind => main['exclude' + kind]);
+  const bannerSets = [];
+  if (!split || settings.interactive) bannerSets.push({ label: 'Interactive banners', banners: readBanners(main, excluded) });
+  if (split && settings['static-banner']) bannerSets.push({ label: 'Static banners', banners: readBanners(settings['static-banner'], excluded) });
+  if (tia) bannerSets.push({ label: 'TIA banners', banners: readBanners(tia, excluded) });
+  return { name, ...readIcoId(field => main[field]), theme: main.theme || '', tiaKey: (tia && tia.externalApiKey) || '', bannerSets };
+}
+
+const exclusionText = excluded => excluded.length ? ' (not on ' + excluded.join(' or ') + ')' : '';
+
+// Where the banners are: [{ page, value }], value '' where there are none
+// alsoExcluded: New or Used, when they are excluded on both SRP and VDP
+function readBanners({ renderedSections, excludePages }, alsoExcluded = []) {
   return [['Homepage', 'indexPage'], ['SRP', 'searchPage'], ['VDP', 'detailPage']].map(([page, field]) => {
     const places = [].concat((renderedSections || {})[field] || []);
     if (places.length === 0) return { page, value: '' };
     // Codetron writes e.g. INVENTORY_LISTING_DEFAULT_AUTO_NEW and ..._NEW_LEGACY_GRID, which both mean New
-    const excluded = new Set([].concat((excludePages || {})[field] || [])
-      .map(type => /NEW/i.test(type) ? 'New' : /USED/i.test(type) ? 'Used' : type));
-    return { page, value: places.join(', ').replace(/-/g, ' ') + (excluded.size ? ' (not on ' + [...excluded].join(' or ') + ')' : '') };
+    const excluded = new Set([
+      ...(field === 'indexPage' ? [] : alsoExcluded),
+      ...[].concat((excludePages || {})[field] || []).map(type => /NEW/i.test(type) ? 'New' : /USED/i.test(type) ? 'Used' : type)
+    ]);
+    return { page, value: places.join(', ').replace(/-/g, ' ') + exclusionText([...excluded]) };
   });
+}
+
+// The IDs and keys in an add-on's settings, whatever the add-on calls them (TIA: externalApiKey)
+function readAddOnKeys(settings) {
+  return settings.flatMap(fields => Object.entries(fields)
+    .filter(([name, value]) => /id$|key$/i.test(name) && value && typeof value !== 'object')
+    .map(([name, value]) => ({ name, value: String(value) })));
+}
+
+// Every ID and key in the report, for the automatic copy
+function siteReportKeys({ superComponent, legacy, others = [] }) {
+  return [
+    ...(superComponent ? superComponent.files.flatMap(({ key, tia }) => [key, tia && tia.key]) : []),
+    ...(legacy ? legacy.installs.flatMap(({ key, tiaKey }) => [key, tiaKey]) : []),
+    ...others.flatMap(({ keys }) => keys.map(({ value }) => value))
+  ].filter(Boolean);
 }
 
 const NO_KEY_WARNING = 'KBB product found, but its key could not be read from the iframe address.';
@@ -1657,7 +1826,7 @@ async function runScan() {
     oemEnabled: false,
     oems: [],         // [{ status, id, guesses, brands }], see readOemId and guessOemId. guesses is null when not looked for
     kbbProducts: [],
-    superComponent: null,  // Dealer.com only: { status, files } with each file read by readSuperComponent
+    siteReport: null,  // Dealer.com only, see loadSiteReport
     copyFailed: false,
     guessNotCopied: false  // auto-copy is on, but the provider is only a guess
   };
@@ -1799,9 +1968,8 @@ if (icoSuperElements.length > 0) {
   }
 
   if (results.provider === 'DEALER.COM') {
-    superComponentLoad = superComponentLoad || loadSuperComponent();
-    const { status, files } = await superComponentLoad;
-    results.superComponent = { status, files: files.map(readSuperComponent) };
+    siteReportLoad = siteReportLoad || loadSiteReport();
+    results.siteReport = await siteReportLoad;
   }
 
   // Auto-copy to clipboard if enabled, in order: OEM ID → provider → KBB product keys
@@ -1813,7 +1981,7 @@ if (icoSuperElements.length > 0) {
     // Chrome refuses to copy on http pages, or when the page isn't focused. The results still have to show.
     try {
       const values = [...results.oems.map(oem => oem.id), results.proven ? results.provider : '', ...results.kbbProducts.map(p => p.key),
-        ...(results.superComponent ? results.superComponent.files.map(file => file.key) : [])];
+        ...(results.siteReport ? siteReportKeys(results.siteReport) : [])];
       for (const value of values) {
         if (value && !copiedValues.has(value)) {
           await navigator.clipboard.writeText(value);
