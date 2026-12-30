@@ -1288,8 +1288,9 @@ const providerlist = [
   ['dealrcloud', 'DEALR.CLOUD'],
   ['digigo', 'DIGIGO'],
   ['digisphere', 'DIGISPHERE'],
-  ['dominion', 'DOMINION'],
-  ['driverseat', 'DRIVER SEAT'],
+  ['dominion', 'DX1'],  // DX1 was Dominion
+  ['dx1app', 'DX1'],
+  ['driverseat', 'DRIVERSEAT'],
   ['drivingforce', 'DRIVING FORCE'],
   ['eleadone', 'E LEAD ONE'],
   ['ebizautos', 'EBIZ AUTOS'],
@@ -1309,6 +1310,7 @@ const providerlist = [
   ['motionfuze', 'MOTIONFUZE'],
   ['motorfuse', 'MOTIONFUZE'],
   ['ridemotive', 'MOTIVE'],
+  ['motivehq', 'MOTIVE'],
   ['motorcarmarketing', 'MOTORCAR MARKETING'],
   ['motorcarmarkdown', 'MOTORCAR MARKETING'],
   ['motortrak', 'MOTOR TRAK'],
@@ -1336,7 +1338,7 @@ const providerlist = [
   ['teamvelocityportal', 'TEAM VELOCITY'],
   ['tvm-', 'TEAM VELOCITY'],
   ['team velocity', 'TEAM VELOCITY'],
-  ['thinkcreative', 'THINK CREATIVE'],
+  ['thinkcre8tive', 'THINK CRE8TIVE'],
   ['v12soft', 'V12 SOFTWARE'],
   ['v12-auto', 'V12 SOFTWARE'],
   ['v12ai', 'V12 SOFTWARE'],
@@ -1345,8 +1347,7 @@ const providerlist = [
   ['visionamp', 'VISIONAMP'],
   ['waynereaves', 'WAYNE REAVES'],
   ['wix\\.com', 'WIX'],
-  ['worlddealer', 'WORLD DEALER'],
-  ['FordDirect', 'FORD DIRECT']
+  ['worlddealer', 'WORLD DEALER']
 ];
 
 // Every identifier of a provider counts toward one score. Joined into one pattern when used,
@@ -1844,7 +1845,6 @@ async function runScan() {
   // Cycle through providers — highest match count wins
   let highScore = 0;
   for (const [name, patterns] of patternsByProvider) {
-    if (isFordDirect && name === 'FORD DIRECT') continue;
     const matches = searchBody.match(new RegExp(patterns.join('|'), 'gi'));
     if (matches) {
       results.possibleProviders.push({ name, count: matches.length });
