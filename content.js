@@ -1205,7 +1205,25 @@ const providerProofs = [
   { name: 'JAZEL',                 in: 'code', path: /^\/content\/plugins\/jzl-/ },
   { name: 'CARBASE',               in: 'css',  host: /(^|\.)carbase\.com$/ },
   { name: 'oADD',                  in: 'code', host: /(^|\.)one\.audi$/ },
-  { name: 'OVERFUEL',              in: 'img',  host: /^static\.overfuel\.com$/ }
+  { name: 'OVERFUEL',              in: 'img',  host: /^static\.overfuel\.com$/ },
+  { name: 'ALL AUTO NETWORK',      in: 'code', path: /\/wp-content\/themes\/aanWordpress\// },
+  { name: 'ASN',                   in: 'img',  host: /(^|\.)asncars\.com$/ },
+  { name: 'AUTO FUSION',           in: 'code', path: /^\/AF2\// },
+  { name: 'AUTOREVO',              in: 'img',  host: /(^|\.)autorevo-powersites\.com$/ },
+  { name: 'COMMERCIAL WEBSERVICES', in: 'code', path: /\/wp-content\/plugins\/cws-(cf7-config|gdpr-config|ad-viewer)\// },
+  { name: 'DEALER CAR SEARCH',     in: 'img',  host: /(^|\.)dealercarsearch\.com$/ },
+  { name: 'DEALER CENTER',         in: 'code', host: /(^|\.)dealercenterwsstatic\.net$/ },
+  { name: 'DEALER SPIKE',          in: 'css',  host: /(^|\.)dealerspike\.com$/ },
+  { name: 'DEALER SYNC',           in: 'code', host: /(^|\.)dealersync\.com$/ },
+  { name: 'DIGISPHERE',            in: 'img',  host: /^t5nqqrevmosebjh6\.public\.blob\.vercel-storage\.com$/ },  // its own image storage, shared by its sites
+  { name: 'DX1',                   in: 'code', host: /(^|\.)dx1app\.com$/ },
+  { name: 'GET MY AUTO',           in: 'img',  host: /^gmacrmprod\.s3\./ },
+  { name: 'INVENTRUE',             in: 'code', path: /^\/(grouped_css|dealer\/plugins\/reworked)\// },
+  { name: 'MOTIVE',                in: 'img',  host: /(^|\.)ridemotive\.com$/ },
+  { name: 'NABTHAT',               in: 'code', path: /^\/nab-bootstrap\.js/ },
+  { name: 'REMORA',                in: 'img',  host: /(^|\.)(remora\.inc|remorainc\.com)$/ },
+  { name: 'STEERING INNOVATION',   in: 'code', path: /\/wp-content\/themes\/steeringinnovation/ },
+  { name: 'VEHICLESNETWORK',       in: 'css',  path: /\/(css_combine$|includes\/plugins\/jonbox\/)/ }
 ];
 
 // Lists the providers whose own files are on the page, most files first: [{ name, count }]
@@ -1215,7 +1233,10 @@ function findProof() {
   const collect = (kind, selector, attribute) => {
     for (const el of document.querySelectorAll(selector)) {
       try {
-        files[kind].push(new URL(el.getAttribute(attribute), location.href));
+        const url = new URL(el.getAttribute(attribute), location.href);
+        // Next.js sites load images through their own address, with the real one inside it
+        const inner = url.pathname === '/_next/image' && url.searchParams.get('url');
+        files[kind].push(inner ? new URL(inner, location.href) : url);
       } catch {
         // Not a usable address
       }
