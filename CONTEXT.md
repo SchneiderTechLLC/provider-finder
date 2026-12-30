@@ -190,6 +190,7 @@ Web component installs:
 - `dealeralerts` setting shows or hides special dealer alerts, on by default. It replaces `dealercheck`, which was stored as off for everyone but never read; a new name gives everyone the new default. The scan always looks for groups; the panel class `pf-dealer-off` hides the alert, so switching needs no rescan.
 - The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept. Leave it exactly as it is.
 - Decided: the loose provider identifiers stay (`dominion`, `driverseat`, `dealeractive`, `dealerdirect`, `dealermedia`, `idweb`, `tvm-`).
+- Decided: Sincro, eCarList, Digigo and Search Optics are off the provider list, because their owners' platforms replaced them. Fusion Zone was bought by DealerOn too, but stays until it's known that no sites are left on it. 321 Ignition (now Overfuel) stays for now too.
 - Decided: no TIA key lookup in the flat (single-level) legacy ICO file.
 
 ---

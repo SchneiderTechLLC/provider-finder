@@ -1263,8 +1263,6 @@ function findProof() {
 const providerlist = [
   ['\\.dealer\\.com/', 'DEALER.COM'],
   ['dealerinspire\\.com', 'DEALER INSPIRE'],
-  ['sincro', 'SINCRO'],
-  ['ansira', 'SINCRO'],
   ['321ignition', '321 IGNITION'],
   ['allautonetwork', 'ALL AUTO NETWORK'],
   ['All Auto Network', 'ALL AUTO NETWORK'],
@@ -1307,7 +1305,6 @@ const providerlist = [
   ['dealerwebb', 'DEALERWEBB'],
   ['dealerwebsites', 'DEALERWEBSITES.COM'],
   ['dealrcloud', 'DEALR.CLOUD'],
-  ['digigo', 'DIGIGO'],
   ['digisphere', 'DIGISPHERE'],
   ['dominion', 'DX1'],  // DX1 was Dominion
   ['dx1app', 'DX1'],
@@ -1315,7 +1312,6 @@ const providerlist = [
   ['drivingforce', 'DRIVING FORCE'],
   ['eleadone', 'E LEAD ONE'],
   ['ebizautos', 'EBIZ AUTOS'],
-  ['ecarlist', 'ECARLIST'],
   ['foxdealer', 'FOX DEALER'],
   ['fullthrottle\\.ai', 'FULLTHROTTLE'],
   ['fusionZONE', 'FUSION ZONE AUTOMOTIVE'],
@@ -1347,7 +1343,6 @@ const providerlist = [
   ['rndinteractive', 'RND INTERACTIVE'],
   ['savvydealer', 'SAVVYDEALER'],
   ['searchmarketinggroup', 'SEARCH MARKETING GROUP'],
-  ['searchoptics', 'SEARCH OPTICS'],
   ['seosport', 'SEO SPORT'],
   ['spinutech', 'SPINUTECH'],
   ['sokal', 'SOKAL MEDIA'],
@@ -1568,7 +1563,6 @@ const OEMArray = [
     ['FUSION ZONE AUTOMOTIVE', '\'dealerID\' content=\'', '\''],
     ['DEALER ON', '"dealerID" content="', '"'],
     ['TEAM VELOCITY', 'name="dealerID" content="', '"'],
-    ['SINCRO', '"bac":"', '"'],
     ['NABTHAT', 'DOMSearch', 'dealerID'],
     ['DEALER E PROCESS', 'name="dealerID" content="', '"'],
   ],
@@ -1578,8 +1572,7 @@ const OEMArray = [
     ['DEALER INSPIRE', '"oem_code":"', '"'],
     ['FUSION ZONE AUTOMOTIVE', 'acura_dealer_code": "', '"'],
     ['DEALER ON', '\'Acura\', \'', '\''],
-    ['DEALER E PROCESS', 'oem_code: "', '"'],
-    ['SINCRO', '"dealerCode":"', '"']
+    ['DEALER E PROCESS', 'oem_code: "', '"']
   ],
   // Audi 2
   [
@@ -1593,7 +1586,6 @@ const OEMArray = [
     ['DEALER ON', '"dealerID": "', '"'],
     ['DEALER E PROCESS', '"dealer_code":"', '"'],
     ['FUSION ZONE AUTOMOTIVE', 'NA', ''],
-    ['SINCRO', 'NA', ''],
     ['PIXEL MOTION', 'dealerID : "', '"']
   ],
   // Stellantis Alfa Romeo 4
