@@ -1660,6 +1660,13 @@ function readParam(src, name) {
   return match ? match[1] : '';
 }
 
+// Reads a Lead Driver key: the profile ID, plus the did (dealer) when there is one. Some OEMs don't use a did.
+function readLeadDriverKey(src) {
+  const profileId = readParam(src, 'profileid');
+  const did = readParam(src, 'did');
+  return profileId && did ? profileId + '&did=' + did : profileId;
+}
+
 // Reads the dealer or group ID of an ICO install. Codetron writes group installs as cobranding-group-id.
 // get: returns the value stored under a name, from a web component's attributes or from a settings file
 function readIcoId(get) {
@@ -1931,7 +1938,7 @@ async function runScan() {
       }
     } else if (src.match('//ldti.syndication.kbb.com')) {
       if (isVisible) {
-        const key = readParam(src, 'profileid');
+        const key = readLeadDriverKey(src);
         results.kbbProducts.push({ type: 'Lead Driver (iframe)', key, warning: key ? null : NO_KEY_WARNING });
         break;
       }

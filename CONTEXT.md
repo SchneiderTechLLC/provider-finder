@@ -151,7 +151,7 @@ In the files, `renderedSections` says where banners are: `indexPage` = homepage,
 ```
 Iframe installs (one per page, loop breaks on first match):
   ICO            — //www.kbb.com/instant-cash-offer   → SVOC from W/(.*)/43A, else groupid
-  Lead Driver    — //ldti.syndication.kbb.com          → profileid
+  Lead Driver    — //ldti.syndication.kbb.com          → profileid, plus &did= when present (some OEMs have none)
   Price Advisor  — syndication.kbb.com/priceadvisor|newcar|usedcar → apikey
 
 Web component installs:
