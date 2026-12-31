@@ -63,7 +63,7 @@ changelog.html   — Version history in HTML ul/li format.
 
 **Panel styles** — `#pf-panel *` resets everything a page could pass on (spacing, color, font). Every other rule must start with `#pf-panel`, or that reset cancels it.
 
-**Settings in panel** — The standalone options page (`options.html`, `options.js`) has been removed. Settings (copy to clipboard, special dealer alerts, OEM ID detection, OEM ID best guess) now live inside the panel's gear settings view. Storage is still `chrome.storage.sync` so settings persist across updates, restarts, and cache clears.
+**Settings in panel** — The standalone options page (`options.html`, `options.js`) has been removed. Settings (copy to clipboard, special dealer alerts, OEM ID detection, OEM ID best guess) now live inside the panel's gear settings view. Storage is still `chrome.storage.sync` so settings persist across updates, restarts, and cache clears. The version is shown below the settings: `version_name` when there is one, else `version`.
 
 **Panel first, then scan** — `background.js` injects with `injectImmediately`, because Chrome otherwise holds the script until the page has loaded and the click looks ignored. `content.js` shows the panel with "Waiting for page to load...", then scans once the page has fully loaded, or 5 seconds after its HTML was read if something slow is holding the load up (`LOAD_LIMIT`). A second click while waiting takes over from the first. The script starts with `void`: Chrome holds back the page's load event until an early-injected script's promise resolves, and this script waits for that event, so returning the promise would lock both up.
 

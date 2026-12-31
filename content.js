@@ -572,6 +572,13 @@ const styles = `
     line-height: 1.4;
   }
 
+  #pf-panel .pf-settings-version {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    text-align: center;
+    padding: 4px 0;
+  }
+
   /* Toggle switch */
   #pf-panel .pf-toggle {
     position: relative;
@@ -693,6 +700,7 @@ panel.innerHTML = `
         </div>
         <div class="pf-toggle"><input type="checkbox" id="pf-toggle-guess"><div class="pf-toggle-track"></div></div>
       </label>
+      <div class="pf-settings-version" id="pf-version"></div>
     </div>
   </div>
   <div id="pf-scanning">
@@ -738,6 +746,10 @@ document.getElementById('pf-close').addEventListener('click', (e) => {
 
 // Click on tab — re-expand
 tab.addEventListener('click', expandPanel);
+
+// version_name is the dev label, set only between uploads (see CONTEXT.md)
+const { version, version_name: devLabel } = chrome.runtime.getManifest();
+document.getElementById('pf-version').textContent = 'Version ' + (devLabel || version);
 
 // Settings gear — slide settings view up
 const settingsView = document.getElementById('pf-settings');
