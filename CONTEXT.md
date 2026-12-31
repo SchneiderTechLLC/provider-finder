@@ -186,7 +186,7 @@ Web component installs:
 ---
 
 ## Special Notes
-- The version in `manifest.json` changes only when Eric is ready to upload to the Chrome Web Store. Until then, changes are listed in the changelog under "Next release"; at upload, that heading and the manifest both get the next version number.
+- The version in `manifest.json` changes only when Eric is ready to upload to the Chrome Web Store. Until then, changes are listed in the changelog under "Next release"; at upload, that heading and the manifest both get the next version number. Write the manifest version without leading zeros (`0.0.2.2`, not `0.0.2.02`): Chrome reads both as the same version but shows a warning for the zero. The next upload has to be higher, so `0.0.2.3` or up.
 - `dealeralerts` setting shows or hides special dealer alerts, on by default. It replaces `dealercheck`, which was stored as off for everyone but never read; a new name gives everyone the new default. The scan always looks for groups; the panel class `pf-dealer-off` hides the alert, so switching needs no rescan.
 - The `8675-309` error code in OEM alerts is intentional and internal — a legacy reference that has been kept. Leave it exactly as it is.
 - Decided: the loose provider identifiers stay (`dominion`, `driverseat`, `dealeractive`, `dealerdirect`, `dealermedia`, `idweb`, `tvm-`).
