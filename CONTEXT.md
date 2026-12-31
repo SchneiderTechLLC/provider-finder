@@ -28,6 +28,8 @@ Internal tool, not publicly distributed. Team size is approximately 6 users.
 - One logical change per commit, pushed to `main`. Tell Eric the hash and what changed; he runs `git pull` and reloads the extension.
 - Never force-push or rewrite pushed commits. Never delete or rename files without Eric's OK.
 - Update this file whenever how something works changes.
+- Between uploads, `version_name` in `manifest.json` labels the build: the next version plus a count, like `0.0.2.3 dev 1`. Raise the count with every push that changes the extension; a push that only changes this file doesn't count. `version` stays at the uploaded number.
+- At upload, set `version` to the new number and delete the `version_name` line, or the team sees the dev label. The first change after the upload brings it back with the next number and `dev 1`.
 - Upload zip: leave out `.git`, `.gitignore` and `CONTEXT.md`. List the zip's contents before uploading: the 0.0.2.01 and 0.0.2.02 zips included `CONTEXT.md` by mistake.
 - Test on public dealer pages by reading only. Don't accept cookie banners or get around site checks.
 

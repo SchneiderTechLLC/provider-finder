@@ -2,6 +2,7 @@
 	"name": "Provider Finder",
 	"description": "Kelley Blue Book Digital Services website provider finder!",
 	"version": "0.0.2.2",
+	"version_name": "0.0.2.3 dev 1",
 	"manifest_version": 3,
 	"icons": {
 		"16": "16x16.png",
